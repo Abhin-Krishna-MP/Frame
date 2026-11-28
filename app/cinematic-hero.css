@@ -25,10 +25,6 @@
 .cinematic-landscape {
   position: absolute;
   inset: -12px;
-  transform: translate3d(
-    calc(var(--pointer-x) * 8px * var(--parallax-strength)),
-    calc(var(--pointer-y) * 5px * var(--parallax-strength)), 0
-  );
 }
 .cinematic-landscape picture, .cinematic-landscape img {
   height: 100%;
@@ -75,10 +71,7 @@
   bottom: -4.5cqh;
   left: 52%;
   width: min(22%, 61cqh);
-  transform: translate3d(
-    calc(-50% + var(--pointer-x) * 30px * var(--parallax-strength)),
-    calc(var(--pointer-y) * 13px * var(--parallax-strength)), 0
-  );
+  transform: translateX(-50%);
 }
 .cinematic-scrim {
   position: absolute;
@@ -102,14 +95,12 @@
   background: #ffe1a0;
   box-shadow: 0 0 4px #f2b86e;
   opacity: .42;
-  animation: cinematic-drift var(--period) var(--offset) ease-in-out infinite alternate;
-  animation-play-state: var(--motion);
 }
-.cinematic-dust i:nth-child(1) { --x: 16%; --y: 68%; --period: 11s; --offset: -4s; }
-.cinematic-dust i:nth-child(2) { --x: 26%; --y: 35%; --period: 14s; --offset: -9s; }
-.cinematic-dust i:nth-child(3) { --x: 55%; --y: 71%; --period: 10s; --offset: -2s; }
-.cinematic-dust i:nth-child(4) { --x: 70%; --y: 47%; --period: 12s; --offset: -8s; }
-.cinematic-dust i:nth-child(5) { --x: 93%; --y: 69%; --period: 15s; --offset: -3s; }
+.cinematic-dust i:nth-child(1) { --x: 16%; --y: 68%; }
+.cinematic-dust i:nth-child(2) { --x: 26%; --y: 35%; }
+.cinematic-dust i:nth-child(3) { --x: 55%; --y: 71%; }
+.cinematic-dust i:nth-child(4) { --x: 70%; --y: 47%; }
+.cinematic-dust i:nth-child(5) { --x: 93%; --y: 69%; }
 .cinematic-dust-near {
   inset: 48% 24% 0 36%;
 }
@@ -118,27 +109,10 @@
   background: #ffce86;
   box-shadow: 0 0 5px 1px #ffb65b8a;
 }
-@keyframes cinematic-drift {
-  from { opacity: .12; transform: translate3d(-3px,5px,0); }
-  to { opacity: .65; transform: translate3d(7px,-10px,0); }
-}
 
-.hero[data-hero-entrance] .cinematic-landscape picture { animation: cinematic-fade .55s ease-out backwards; }
-.hero[data-hero-entrance] .cinematic-glow { animation: cinematic-fade .6s .18s ease-out backwards; }
-.hero[data-hero-entrance] .cinematic-film-reveal { animation: cinematic-settle .85s .23s cubic-bezier(.2,.65,.25,1) backwards; }
-.hero[data-hero-entrance] .cinematic-director picture { animation: cinematic-settle .78s .4s cubic-bezier(.2,.65,.25,1) backwards; }
-.hero[data-hero-entrance] .hero-copy > :not(.hero-buttons) { animation: cinematic-settle .55s .48s ease-out backwards; }
-.hero[data-hero-entrance] .hero-buttons,
-.hero[data-hero-entrance] .hero-deadline { animation: cinematic-settle .48s .63s ease-out backwards; }
-.hero[data-hero-entrance] :is(.hero-buttons, .hero-deadline):focus-within { animation: none; }
-.hero[data-hero-entrance]:has(.cinematic-scene:not([data-running])) :is(
-  .cinematic-landscape picture, .cinematic-glow, .cinematic-film-reveal, .cinematic-director picture, .hero-copy > *, .hero-deadline
-) {
-  animation-play-state: paused;
-}
-@keyframes cinematic-fade {
-  from { opacity: .75; }
-  to { opacity: 1; }
+.hero[data-hero-entrance] .cinematic-film-reveal {
+  animation: cinematic-settle .85s .23s cubic-bezier(.2,.65,.25,1) backwards;
+  animation-play-state: var(--motion);
 }
 @keyframes cinematic-settle {
   from { opacity: .76; transform: translate3d(0,7px,0); }
@@ -170,11 +144,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cinematic-landscape { transform: none; }
   .cinematic-film-parallax { transform: none; }
-  .cinematic-director { transform: translateX(-50%); }
-  .hero[data-hero-entrance] :is(.cinematic-landscape picture, .cinematic-glow, .cinematic-film-reveal, .cinematic-director picture, .hero-copy > *, .hero-deadline),
-  .cinematic-film-float, .cinematic-dust i { animation: none !important; }
+  .hero[data-hero-entrance] .cinematic-film-reveal,
+  .cinematic-film-float { animation: none !important; }
 }
 
 @media (min-width: 1001px) {

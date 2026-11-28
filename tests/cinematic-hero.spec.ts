@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 1440, height: 400 }, reducedMotion: "no-preference" });
 
-test("cinematic depth follows the pointer, pauses and leaves controls in place", async ({ page }) => {
+test("only the filmstrip follows the pointer while the scene and controls stay fixed", async ({ page }) => {
   await page.goto("/");
   const scene = page.locator(".cinematic-scene");
   const film = scene.locator(".cinematic-film-float");
@@ -24,16 +24,16 @@ test("cinematic depth follows the pointer, pauses and leaves controls in place",
     return [distance(".cinematic-landscape"), distance(".cinematic-film-parallax"), distance(".cinematic-director")];
   });
   const neutral = await transforms();
+  const fixedLayers = scene.locator(".cinematic-landscape picture, .cinematic-director picture, .cinematic-glow, .cinematic-dust i");
+  expect(await fixedLayers.evaluateAll(layers => layers.every(layer => getComputedStyle(layer).animationName === "none"))).toBe(true);
 
   for (const [x, y] of [[.06,.1],[.94,.1],[.94,.9],[.06,.9]]) {
     await page.mouse.move(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
     await expect.poll(async () => {
       const moved = await transforms();
-      for (const [axis, sign] of [Math.sign(x - .5), Math.sign(y - .5)].entries()) {
-        const depth = moved.map((layer, index) => sign * (layer[axis] - neutral[index][axis]));
-        if (!(depth[2] > depth[1] && depth[1] > depth[0] && depth[0] > 2)) return false;
-      }
-      return true;
+      const filmMoved = moved[1].every((value, axis) => (value - neutral[1][axis]) * Math.sign([x, y][axis] - .5) > 2);
+      return filmMoved && moved[0].every((value, axis) => value === neutral[0][axis])
+        && moved[2].every((value, axis) => value === neutral[2][axis]);
     }).toBeTruthy();
     const coverage = await scene.evaluate(element => {
       const scene = element.getBoundingClientRect();
