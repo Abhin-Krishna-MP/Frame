@@ -8,7 +8,9 @@ test("only the filmstrip follows the pointer while the scene and controls stay f
   const film = scene.locator(".cinematic-film-float");
   const hero = page.locator(".hero");
   await expect(scene).toHaveAttribute("data-running", "");
-  await expect(hero).toHaveAttribute("data-hero-entrance", "");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const bounds = (await scene.boundingBox())!;
   const heading = hero.getByRole("heading");
   const controls = hero.locator(".hero-deadline");
@@ -70,7 +72,7 @@ test("only the filmstrip follows the pointer while the scene and controls stay f
   await expect(page).toHaveURL(/challenges$/);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(scene).toBeVisible();
-  await expect(hero).not.toHaveAttribute("data-hero-entrance", "");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(film).toHaveCSS("animation-name", "none");
   await page.mouse.move(bounds.x + bounds.width * .8, bounds.y + bounds.height * .75);

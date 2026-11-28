@@ -110,15 +110,6 @@
   box-shadow: 0 0 5px 1px #ffb65b8a;
 }
 
-.hero[data-hero-entrance] .cinematic-film-reveal {
-  animation: cinematic-settle .85s .23s cubic-bezier(.2,.65,.25,1) backwards;
-  animation-play-state: var(--motion);
-}
-@keyframes cinematic-settle {
-  from { opacity: .76; transform: translate3d(0,7px,0); }
-  to { opacity: 1; transform: translate3d(0,0,0); }
-}
-
 @media (min-width: 761px) and (max-width: 1000px) {
   .cinematic-scene { --parallax-strength: .52; }
   .cinematic-film { top: 13cqh; left: 60%; width: 65%; }
@@ -145,7 +136,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cinematic-film-parallax { transform: none; }
-  .hero[data-hero-entrance] .cinematic-film-reveal,
   .cinematic-film-float { animation: none !important; }
 }
 

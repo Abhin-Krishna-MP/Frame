@@ -4,6 +4,7 @@ import type { Challenge, PublicEvent } from "@/lib/model";
 import { formatDate } from "@/lib/display";
 import { HeroActions, RegistrationLink } from "./clock";
 import { PremierePreview } from "./visual-effects";
+import { CinematicIntro } from "./cinematic-intro";
 import { CinematicScene } from "./cinematic-scene";
 
 export const artwork = (value: string) => value.startsWith("/") ? value : `/art/${value}.webp`;
@@ -42,10 +43,11 @@ function Timeline({ event }: { event: PublicEvent }) {
 export function Home({ challenges, event }: { challenges: Challenge[]; event: PublicEvent }) {
   return <>
     <section className="hero" aria-labelledby="hero-title">
+      <CinematicIntro/>
       <CinematicScene/>
       <div className="hero-copy">
         <p className="eyebrow eyebrow-rule">A Cinematic Web Development Challenge</p>
-        <h1 id="hero-title">Every Universe.<br/><em>A New Possibility.</em></h1>
+        <h1 id="hero-title" tabIndex={-1}>Every Universe.<br/><em>A New Possibility.</em></h1>
         <p className="hero-summary">Choose a cinematic world. Solve its problem.<br/>Build a web experience that brings it to life.</p>
         <div className="hero-buttons"><Link href="/challenges" className="button gold"><ArrowRight size={19}/>Explore Challenges</Link><RegistrationLink/></div>
       </div>

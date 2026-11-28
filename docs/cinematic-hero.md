@@ -2,12 +2,20 @@
 
 The homepage uses the three original images supplied in `image.zip`. The landscape is opaque. The filmstrip and director exports preserve the source alpha, including the thin warm edges and dark interior areas. The WebP variants trim unused transparent canvas around the foreground artwork. The filmstrip retains its supplied perspective and moves as a single raster layer. The landscape has a slightly compressed desktop framing to bring the planet and horizon into the existing panoramic hero.
 
-Only the filmstrip moves. It tilts and drifts with the pointer, and floats gently on touch layouts. The landscape, director, lighting, and dust stay fixed. Filmstrip animation pauses when the scene leaves the viewport or the document becomes hidden. Reduced-motion mode renders the same composition at rest.
+After the opening, only the filmstrip moves. It tilts and drifts with the pointer, and floats gently on touch layouts. The landscape, director, lighting, and dust stay fixed. Filmstrip animation pauses when the scene leaves the viewport or the document becomes hidden. Reduced-motion mode renders the same composition at rest.
+
+## Movie-cut opening
+
+The first homepage visit in a tab plays a three-second sequence. The projector lights up, the slate closes, and a passing film gate reveals the live hero scene. The hero briefly fills the screen and settles back into its normal layout as site controls are revealed. [Review the six-frame contact sheet](screenshots/movie-cut-opening.webp).
+
+Skip with the visible button or Escape. The opening bypasses on direct internal-page visits, reduced motion, or if a required image fails or takes too long to decode. A change to viewport size or a hidden tab also closes the opening. The sequence is silent.
+
+Normal-speed production playback completed in 3.03 s at 1440 × 900 and 3.01 s on an emulated 390 × 844 touch viewport. In this headless Chromium sample, the median frame interval was 16.7 ms on both profiles. The 95th percentile was 66.7 ms on desktop and 16.8 ms on emulated mobile. These measurements show intermittent longer desktop frames and do not establish performance on physical devices.
 
 ## Verification
 
 - TypeScript and the production build passed.
-- Playwright passed 12 tests, including the competition lifecycle, the moving countdown and all three hero links, filmstrip motion in four pointer directions, fixed landscape, director, and controls, recentering, pause and resume on scroll or document visibility, one-time entrance and reduced motion.
+- Playwright passed 15 tests, including opening completion and final alignment, skip and focus restoration, session replay prevention, failed-asset fallback, the competition lifecycle, the moving countdown and all three hero links, filmstrip motion in four pointer directions, fixed landscape, director, and controls, recentering, pause and resume on scroll or document visibility, one-time entrance and reduced motion.
 - Captured and inspected the production homepage at 1920 × 1080, 1648 × 928, 1440 × 900, 1366 × 768, 1300 × 735, 768 × 1024, and 390 × 844. Playwright also checked 1536 × 864, 1024 × 768, and 360 × 800.
 
 [Desktop capture](screenshots/cinematic-hero-desktop.webp) · [Tablet capture](screenshots/cinematic-hero-tablet.webp) · [Mobile capture](screenshots/cinematic-hero-mobile.webp)

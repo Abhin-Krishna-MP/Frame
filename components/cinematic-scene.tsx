@@ -78,7 +78,7 @@ export function CinematicScene() {
     }
 
     function onMove(event: PointerEvent) {
-      if (!active || !finePointer.matches || event.pointerType !== "mouse") return;
+      if (!active || !finePointer.matches || event.pointerType !== "mouse" || document.body.hasAttribute("data-frame-opening")) return;
       pointer = { x: event.clientX, y: event.clientY };
       if (!frame) frame = requestAnimationFrame(ease);
     }
@@ -97,15 +97,6 @@ export function CinematicScene() {
       frame = last = x = y = targetX = targetY = 0;
       pointer = undefined;
       place();
-    }
-
-    if (!reduced.matches && !document.hidden) {
-      try {
-        if (!sessionStorage.getItem("frame-hero-revealed")) {
-          sessionStorage.setItem("frame-hero-revealed", "true");
-          hero.setAttribute("data-hero-entrance", "");
-        }
-      } catch { /* The scene renders fully if session storage is unavailable. */ }
     }
 
     const observer = new IntersectionObserver(([entry]) => {
