@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/playfair-display";
 import "./globals.css";
+import "./cinematic-hero.css";
 import { FrameShell } from "@/components/shell";
 import { getActor } from "@/lib/auth";
 import { publicEvent } from "@/lib/competition";

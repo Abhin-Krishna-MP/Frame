@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const [width, height] of [[1920,1080], [1536,864], [1440,900], [1366,768], [1024,768], [768,1024], [390,844], [360,800]]) {
+for (const [width, height] of [[1920,1080], [1648,928], [1536,864], [1440,900], [1366,768], [1300,735], [1024,768], [768,1024], [390,844], [360,800]]) {
   test(`homepage remains usable at ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const errors: string[] = [];
@@ -8,6 +8,15 @@ for (const [width, height] of [[1920,1080], [1536,864], [1440,900], [1366,768], 
     await page.goto("/");
     const title = page.getByRole("heading", { name: "Every Universe. A New Possibility." });
     await expect(title).toBeVisible();
+    const scene = page.locator(".cinematic-scene");
+    await expect(scene.locator("img")).toHaveCount(3);
+    const images = await scene.locator("img").evaluateAll(async elements => {
+      const images = elements as HTMLImageElement[];
+      await Promise.all(images.map(image => image.decode()));
+      return images.map(image => image.currentSrc);
+    });
+    expect(new Set(images).size).toBe(3);
+    await expect(scene.locator(".cinematic-film-float")).toHaveCSS("animation-name", "none");
     await expect(page.getByRole("link", { name: /Submit Project|Explore Gallery|View Premiere/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const [titleBox, countdownBox] = await Promise.all([title.boundingBox(), page.getByRole("timer").boundingBox()]);
@@ -17,6 +26,7 @@ for (const [width, height] of [[1920,1080], [1536,864], [1440,900], [1366,768], 
     const titleBottom = titleBox!.y + titleBox!.height;
     expect(titleRight <= countdownBox!.x || titleBottom <= countdownBox!.y).toBeTruthy();
     if (width <= 760) {
+      expect(images.every(image => image.endsWith("-small.webp"))).toBeTruthy();
       await page.getByRole("button", { name: "Open navigation" }).click();
       await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Challenges" })).toBeVisible();
     }

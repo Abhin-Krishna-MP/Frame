@@ -32,7 +32,6 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
   const stage = useRef(initial.phase + initial.challengesOpen);
   const [menu, setMenu] = useState(false);
   const [event, setEvent] = useState(initial);
-  const [intro, setIntro] = useState(false);
   useEffect(() => { setEvent(initial); }, [initial]);
   useEffect(() => {
     const controller = new AbortController();
@@ -53,13 +52,6 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
     document.addEventListener("visibilitychange", refresh);
     return () => { clearInterval(timer); controller.abort(); document.removeEventListener("visibilitychange", refresh); };
   }, [pathname, router]);
-  useEffect(() => {
-    if (pathname !== "/" || sessionStorage.getItem("frame-intro") || matchMedia("(prefers-reduced-motion: reduce), (max-width: 760px)").matches) return;
-    sessionStorage.setItem("frame-intro", "seen");
-    setIntro(true);
-    const timer = setTimeout(() => setIntro(false), 700);
-    return () => clearTimeout(timer);
-  }, [pathname]);
 
   const stats = [
     { value: event.stats.teams, label: "Teams", icon: Users }, { value: event.stats.submissions, label: "Submissions", icon: CodeXml },
@@ -96,6 +88,5 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
       </header>
       <main id="main">{children}</main>
     </div>
-    {intro && <div className="opening"><button onClick={() => setIntro(false)} aria-label="Skip opening sequence"><span>FRAME<span>.</span></span></button></div>}
   </EventContext.Provider>;
 }

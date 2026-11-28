@@ -1,4 +1,6 @@
-# FRAME validation
+# Initial FRAME validation
+
+These measurements predate the layered hero. See [cinematic hero verification](cinematic-hero.md) for the revised composition.
 
 ## Build and browser checks
 

@@ -1,6 +1,6 @@
 # FRAME
 
-FRAME runs a movie-inspired web development competition, from team registration and submission drafts through the public gallery, private judging, and an organiser-controlled awards ceremony. The homepage uses original generated artwork, an illustrated filmstrip, CSS parallax and lighting, and a custom SVG timeline.
+FRAME runs a movie-inspired web development competition, from team registration and submission drafts through the public gallery, private judging, and an organiser-controlled awards ceremony. The homepage combines a cosmic landscape, a floating filmstrip and a foreground director in a layered parallax scene, followed by a custom SVG timeline.
 
 ## Development
 
@@ -28,7 +28,7 @@ npm run build
 
 Set `PLAYWRIGHT_EXECUTABLE_PATH` to use an existing Chromium installation. The tests use a separate temporary SQLite database and exercise registration, login, submission drafts, final revisions, deadline enforcement, private media, moderation gates, judge assignments, evaluation, result publication, ceremony access, and eight viewport sizes.
 
-See [validation results and screenshots](docs/validation.md) for the measured production homepage scores and browser coverage.
+See [cinematic hero verification](docs/cinematic-hero.md) and the [initial validation results and screenshots](docs/validation.md) for the measured production homepage scores and browser coverage.
 
 ## Deployment
 

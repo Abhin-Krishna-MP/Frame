@@ -3,7 +3,8 @@ import { ArrowRight, ArrowUpRight, Clapperboard, CodeXml, LockKeyhole, SquarePen
 import type { Challenge, PublicEvent } from "@/lib/model";
 import { formatDate } from "@/lib/display";
 import { HeroActions, RegistrationLink } from "./clock";
-import { HeroMotion, PremierePreview } from "./visual-effects";
+import { PremierePreview } from "./visual-effects";
+import { CinematicScene } from "./cinematic-scene";
 
 export const artwork = (value: string) => value.startsWith("/") ? value : `/art/${value}.webp`;
 
@@ -41,7 +42,7 @@ function Timeline({ event }: { event: PublicEvent }) {
 export function Home({ challenges, event }: { challenges: Challenge[]; event: PublicEvent }) {
   return <>
     <section className="hero" aria-labelledby="hero-title">
-      <HeroMotion/>
+      <CinematicScene/>
       <div className="hero-copy">
         <p className="eyebrow eyebrow-rule">A Cinematic Web Development Challenge</p>
         <h1 id="hero-title">Every Universe.<br/><em>A New Possibility.</em></h1>
