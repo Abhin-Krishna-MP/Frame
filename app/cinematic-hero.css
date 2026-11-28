@@ -154,3 +154,21 @@
   .cinematic-film { top: 19cqh; left: 64%; width: 59%; }
   .cinematic-director { left: 56%; bottom: 0; width: 23%; }
 }
+
+.cinematic-ribbon {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .32s ease;
+}
+.cinematic-film-float { transition: opacity .32s ease; }
+.cinematic-ribbon[data-ready] { opacity: 1; }
+.cinematic-film-reveal:has(.cinematic-ribbon[data-ready]) .cinematic-film-float { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-ribbon[data-ready] { opacity: 0; transition: none; }
+  .cinematic-film-reveal:has(.cinematic-ribbon[data-ready]) .cinematic-film-float { opacity: 1; transition: none; }
+}

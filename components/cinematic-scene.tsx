@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { FilmRibbon } from "./film-ribbon";
 
 type Layer = "landscape" | "filmstrip" | "director";
 
@@ -133,6 +134,7 @@ export function CinematicScene() {
       <div className="cinematic-film-parallax">
         <div className="cinematic-film-reveal">
           <SceneImage layer="filmstrip" sizes="(max-width: 760px) 96vw, (max-width: 1000px) 58vw, 53vw" ambient="cinematic-film-float"/>
+          <FilmRibbon/>
         </div>
       </div>
     </div>

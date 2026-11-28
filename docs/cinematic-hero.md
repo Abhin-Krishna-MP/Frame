@@ -1,8 +1,12 @@
 # Cinematic hero
 
-The homepage uses the three original images supplied in `image.zip`. The landscape is opaque. The filmstrip and director exports preserve the source alpha, including the thin warm edges and dark interior areas. The WebP variants trim unused transparent canvas around the foreground artwork. The filmstrip retains its supplied perspective and moves as a single raster layer. The landscape has a slightly compressed desktop framing to bring the planet and horizon into the existing panoramic hero.
+The homepage uses the three original images supplied in `image.zip`. The landscape is opaque. The filmstrip and director exports preserve the source alpha, including the thin warm edges and dark interior areas. The WebP variants trim unused transparent canvas around the foreground artwork. The original filmstrip illustration supplies the opening shot and the fallback composition. The landscape has a slightly compressed desktop framing to bring the planet and horizon into the existing panoramic hero.
 
 After the opening, only the filmstrip moves. It tilts and drifts with the pointer, and floats gently on touch layouts. The landscape, director, lighting, and dust stay fixed. Filmstrip animation pauses when the scene leaves the viewport or the document becomes hidden. Reduced-motion mode renders the same composition at rest.
+
+## Interactive film ribbon
+
+After the opening, the hero progressively loads a WebGL ribbon. The film follows a curved 3D mesh with separate front and return spans, equal-length frames, transparent sprocket holes, and depth-based lighting. Cursor movement tilts the mesh while the landscape, chair, and site controls stay anchored. Touch devices get an ambient turn and reduced-motion or unavailable WebGL uses the illustration. [Compare two desktop pointer positions](screenshots/film-ribbon-poses.webp) or [view the mobile composition](screenshots/film-ribbon-mobile.webp).
 
 ## Movie-cut opening
 
@@ -15,7 +19,7 @@ Normal-speed production playback completed in 3.03 s at 1440 × 900 and 3.01 s o
 ## Verification
 
 - TypeScript and the production build passed.
-- Playwright passed 15 tests, including opening completion and final alignment, skip and focus restoration, session replay prevention, failed-asset fallback, the competition lifecycle, the moving countdown and all three hero links, filmstrip motion in four pointer directions, fixed landscape, director, and controls, recentering, pause and resume on scroll or document visibility, one-time entrance and reduced motion.
+- Playwright passed 16 tests against the production build, including WebGL rendering and recovery to the illustration after GPU context loss, opening completion and final alignment, skip and focus restoration, session replay prevention, failed-asset fallback, the competition lifecycle, the moving countdown and all three hero links, filmstrip motion in four pointer directions, fixed landscape, director, and controls, recentering, pause and resume on scroll or document visibility, one-time entrance and reduced motion.
 - Captured and inspected the production homepage at 1920 × 1080, 1648 × 928, 1440 × 900, 1366 × 768, 1300 × 735, 768 × 1024, and 390 × 844. Playwright also checked 1536 × 864, 1024 × 768, and 360 × 800.
 
 [Desktop capture](screenshots/cinematic-hero-desktop.webp) · [Tablet capture](screenshots/cinematic-hero-tablet.webp) · [Mobile capture](screenshots/cinematic-hero-mobile.webp)
