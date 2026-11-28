@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/inter/wght-italic.css";
 import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./globals.css";
+import "./motion.css";
+import "./challenge-cards.css";
+import "./multiverse.css";
 import "./cinematic-hero.css";
 import "./cinematic-intro.css";
 import { FrameShell } from "@/components/shell";

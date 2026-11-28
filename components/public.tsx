@@ -3,11 +3,22 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Clapperboard, Expand, LockKeyhole, Search, Trophy, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, CircleAlert, Clapperboard, Expand, LockKeyhole, Search, Trophy, Volume2, VolumeX } from "lucide-react";
 import { type Award, type PublicProject } from "@/lib/model";
 import { imageUrl, lines, money, formatDate } from "@/lib/display";
 import { useEvent } from "./shell";
 import { Clock } from "./clock";
+import {
+  AnimatedCheck,
+  AnimatedIcon,
+  AnimatedTabIndicator,
+  CinematicButton,
+  MagneticButton,
+  PerspectiveCard,
+  ReactiveSpotlight,
+  RevealOnScroll,
+  useSharedTransition
+} from "./motion";
 
 export async function api<T = Record<string, never>>(action: string, data?: unknown): Promise<T> {
   const response = await fetch("/api/" + action, data === undefined ? { cache: "no-store" } :
@@ -16,11 +27,14 @@ export async function api<T = Record<string, never>>(action: string, data?: unkn
   if (!response.ok) throw new Error(body.error || "The request could not be completed.");
   return body;
 }
+
 export function AccountForm({ register, next }: { register: boolean; next: string }) {
   const router = useRouter();
   const event = useEvent();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [passwordValue, setPasswordValue] = useState("");
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -37,41 +51,83 @@ export function AccountForm({ register, next }: { register: boolean; next: strin
     finally { setBusy(false); }
   }
   const other = register ? "/login" : "/register";
+  const passwordValid = register && passwordValue.length >= 12;
+
   return <div className="account-layout">
     <div className="account-scene" role="presentation"/>
-    <div className="account-card panel">
+    <ReactiveSpotlight as="div" intensity="normal" border={["cursor", "ignition"]} className="account-card panel">
       <p className="eyebrow">Team &amp; Organiser Access</p>
       <h1>{register ? "Register your team." : "Step onto the set."}</h1>
       {register && !event.registration ? <p>Registration is currently closed.</p> : <form onSubmit={submit} className="form-stack">
         {register && <><label>Team name<input required name="name" maxLength={90}/></label>
           <label>Team leader<input required name="leader" autoComplete="name" maxLength={90}/></label></>}
         <label>{register ? "Contact email" : "Email"}<input required name="email" type="email" autoComplete="email" maxLength={254}/></label>
-        <label>Password<input required name="password" type="password" autoComplete={register ? "new-password" : "current-password"} minLength={12} maxLength={128}/>{register && <small>Use at least 12 characters.</small>}</label>
+        <label className={passwordValid ? "cin-field cin-field--valid" : undefined}>
+          <span className="cin-field-label">Password {passwordValid && <AnimatedCheck size={14}/>}</span>
+          <input required name="password" type="password" autoComplete={register ? "new-password" : "current-password"} minLength={12} maxLength={128} value={passwordValue} onChange={e => setPasswordValue(e.target.value)}/>
+          {register && <small>{passwordValid ? "Strong length confirmed (12+ characters)." : "Use at least 12 characters."}</small>}
+        </label>
         {register && <><label>Additional members <small>One per line. Team size {event.minTeam}–{event.maxTeam}, including the leader.</small><textarea name="members" rows={3}/></label>
         <label>Institution <small>Optional</small><input name="institution" maxLength={140}/></label></>}
-        {message && <p className="error" role="alert">{message}</p>}
-        <button className="button gold" disabled={busy}>{busy ? "Please wait…" : register ? "Register Team" : "Sign In"}<ArrowRight size={16}/></button>
+        {message && <p className="error" role="alert"><CircleAlert size={16}/> {message}</p>}
+        <MagneticButton variant="gold" loading={busy} loadingLabel={register ? "Creating team…" : "Signing in…"}>
+          {register ? "Register Team" : "Sign In"}<AnimatedIcon motion="right"><ArrowRight size={16}/></AnimatedIcon>
+        </MagneticButton>
       </form>}
-      {(register || event.registration) && <p><Link href={other + "?next=" + encodeURIComponent(next)}>{register ? "Already registered? Sign in" : "New to FRAME? Register a team"}</Link></p>}
-    </div>
+      {(register || event.registration) && <p><Link className="text-link" href={other + "?next=" + encodeURIComponent(next)}>{register ? "Already registered? Sign in" : "New to FRAME? Register a team"}</Link></p>}
+    </ReactiveSpotlight>
   </div>;
 }
 
 export function ProjectCard({ project }: { project: PublicProject }) {
-  return <article className="project-card panel">
-    <Link href={"/gallery/" + project.id} className="project-image" aria-label={"Explore " + project.title}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={imageUrl(project.thumbnail)} alt={project.title + " website screenshot"} loading="lazy"/>
-    </Link>
-    <div><p className="eyebrow">{project.universe}</p><h2><Link href={"/gallery/" + project.id}>{project.title}</Link></h2><p>{project.team}</p><p>{project.description}</p><Tags values={project.technologies}/>
-      <div className="button-row"><Link className="button secondary" href={"/gallery/" + project.id}>Explore Project <ArrowRight size={15}/></Link>
-      <a className="text-link" href={project.live} target="_blank" rel="noopener noreferrer">Visit Website <ArrowUpRight size={14}/></a></div>
-    </div>
-  </article>;
+  const imgRef = useRef<HTMLImageElement>(null);
+  const shared = useSharedTransition();
+
+  return (
+    <PerspectiveCard className="project-card panel" tiltX={2.5} tiltY={4} imageParallax={2.5}>
+      <Link
+        href={"/gallery/" + project.id}
+        className="project-image"
+        aria-label={"Explore " + project.title}
+        onClick={() => shared?.capture("project:" + project.id, imgRef.current, "12px")}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img ref={imgRef} src={imageUrl(project.thumbnail)} alt={project.title + " website screenshot"} loading="lazy"/>
+      </Link>
+      <div>
+        <p className="eyebrow">{project.universe}</p>
+        <h2>
+          <Link
+            href={"/gallery/" + project.id}
+            onClick={() => shared?.capture("project:" + project.id, imgRef.current, "12px")}
+          >
+            {project.title}
+          </Link>
+        </h2>
+        <p>{project.team}</p>
+        <p>{project.description}</p>
+        <Tags values={project.technologies}/>
+        <div className="button-row">
+          <CinematicButton
+            variant="secondary"
+            href={"/gallery/" + project.id}
+            onClick={() => shared?.capture("project:" + project.id, imgRef.current, "12px")}
+          >
+            Explore Project <AnimatedIcon motion="right"><ArrowRight size={15}/></AnimatedIcon>
+          </CinematicButton>
+          <a className="text-link" href={project.live} target="_blank" rel="noopener noreferrer">
+            Visit Website <AnimatedIcon motion="diag"><ArrowUpRight size={14}/></AnimatedIcon>
+          </a>
+        </div>
+      </div>
+    </PerspectiveCard>
+  );
 }
+
 export function Tags({ values }: { values: string[] }) {
   return values.length ? <ul className="tags">{values.map((value, index) => <li key={value + index}>{value}</li>)}</ul> : null;
 }
+
 export function Gallery({ initial }: { initial: PublicProject[] }) {
   const event = useEvent();
   const [projects, setProjects] = useState(initial);
@@ -89,10 +145,15 @@ export function Gallery({ initial }: { initial: PublicProject[] }) {
     }).catch(error => { if (active) setStatus(error.message); });
     return () => { active = false; };
   }, [event.galleryOpen, event.now]);
-  if (!event.galleryOpen) return <div className="premiere-lock">
-    <LockKeyhole/><h1>The Premiere Awaits.</h1><p>The exhibition unlocks after the submission window closes.</p>
-    <Clock date={event.galleryAt}/><p><time dateTime={event.galleryAt}>{formatDate(event.galleryAt, event.timezone)}</time></p>
-  </div>;
+  if (!event.galleryOpen) return (
+    <ReactiveSpotlight as="div" intensity="prestigious" border={["cursor", "selected"]} className="premiere-lock">
+      <LockKeyhole size={50}/>
+      <h1>The Premiere Awaits.</h1>
+      <p>The exhibition unlocks after the submission window closes.</p>
+      <Clock date={event.galleryAt}/>
+      <p><time dateTime={event.galleryAt}>{formatDate(event.galleryAt, event.timezone)}</time></p>
+    </ReactiveSpotlight>
+  );
   const worlds = [...new Set(projects.map(project => project.universe))].sort();
   const technologies = [...new Set(projects.flatMap(project => project.technologies))].sort();
   const visible = projects.filter(project => (!world || project.universe === world) && (!tech || project.technologies.includes(tech)) &&
@@ -100,15 +161,23 @@ export function Gallery({ initial }: { initial: PublicProject[] }) {
     .sort((a, b) => sort === "title" ? a.title.localeCompare(b.title) : sort === "oldest" ? a.submittedAt.localeCompare(b.submittedAt) : b.submittedAt.localeCompare(a.submittedAt));
   return <>
     <header className="page-heading"><p className="eyebrow">The Showcase</p><h1>The Premiere.</h1><p>Explore the web experiences built for FRAME.</p></header>
-    <div className="gallery-filters panel">
-      <label><span><Search size={15}/> Search projects</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Project or team"/></label>
+    {worlds.length > 1 && (
+      <AnimatedTabIndicator className="cin-filter-pills" role="tablist" aria-label="Universe quick filters" activeKey={world || "all"}>
+        <button type="button" role="tab" aria-selected={world === ""} onClick={() => setWorld("")}>All Universes</button>
+        {worlds.map(value => (
+          <button key={value} type="button" role="tab" aria-selected={world === value} onClick={() => setWorld(value)}>{value}</button>
+        ))}
+      </AnimatedTabIndicator>
+    )}
+    <ReactiveSpotlight as="div" intensity="subtle" border={["cursor"]} className="gallery-filters panel">
+      <label><span><Search className="cin-search-icon" size={15}/> Search projects</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Project or team"/></label>
       <label>Universe<select value={world} onChange={e => setWorld(e.target.value)}><option value="">All universes</option>{worlds.map(value => <option key={value}>{value}</option>)}</select></label>
       <label>Technology<select value={tech} onChange={e => setTech(e.target.value)}><option value="">All technologies</option>{technologies.map(value => <option key={value}>{value}</option>)}</select></label>
       <label>Sort by<select value={sort} onChange={e => setSort(e.target.value)}><option value="latest">Latest submissions</option><option value="oldest">Earliest submissions</option><option value="title">Project name</option></select></label>
-    </div>
+    </ReactiveSpotlight>
     {status === "loading" && !projects.length ? <div className="gallery-skeleton" role="status" aria-label="Loading projects"><i/><i/><i/></div> :
-      status && status !== "loading" ? <p role="alert" className="error">{status}</p> :
-      visible.length ? <div className="projects-grid">{visible.map(project => <ProjectCard key={project.id} project={project}/>)}</div> :
+      status && status !== "loading" ? <p role="alert" className="error"><CircleAlert size={16}/> {status}</p> :
+      visible.length ? <RevealOnScroll><div className="projects-grid">{visible.map(project => <ProjectCard key={project.id} project={project}/>)}</div></RevealOnScroll> :
       <p className="state-message panel">{projects.length ? "No projects match those filters." : "No projects have premiered yet."}</p>}
   </>;
 }
@@ -128,22 +197,65 @@ export function TrackView({ id }: { id: string }) {
   return null;
 }
 
-function AwardCard({ award }: { award: Award }) {
-  return <article className="award-card panel"><Trophy size={36}/><h2>{award.label}</h2>{award.amount > 0 && <p className="prize-value">{money(award.amount)}</p>}
-    {award.project && <><h3>{award.project.title}</h3><p>{award.project.team}</p><Link className="text-link" href={"/gallery/" + award.project.id}>Explore Project <ArrowUpRight size={15}/></Link></>}
-  </article>;
+function AwardCard({ award, rank, selected }: { award: Award; rank: number; selected: boolean }) {
+  const rankClass = rank === 0 ? "award-card--gold" : rank === 1 ? "award-card--silver" : rank === 2 ? "award-card--bronze" : "";
+  const borderMode = selected ? (["selected", "travel", "cursor"] as const) : (["cursor", "ignition"] as const);
+  return (
+    <ReactiveSpotlight
+      as="article"
+      intensity={rank === 0 ? "prestigious" : "normal"}
+      border={[...borderMode]}
+      selected={selected}
+      className={`award-card panel ${rankClass}`.trim()}
+    >
+      <Trophy size={36}/>
+      <h2>{award.label}</h2>
+      {award.amount > 0 && <p className="prize-value">{money(award.amount)}</p>}
+      {award.project && <><h3>{award.project.title}</h3><p>{award.project.team}</p><Link className="text-link" href={"/gallery/" + award.project.id}>Explore Project <AnimatedIcon motion="diag"><ArrowUpRight size={15}/></AnimatedIcon></Link></>}
+    </ReactiveSpotlight>
+  );
 }
+
 export function Awards() {
   const event = useEvent();
+  const [selectedAward, setSelectedAward] = useState<string>("all");
+  const visibleAwards = selectedAward === "all" ? event.awards : event.awards.filter(award => award.key === selectedAward);
+
   return <>
-    <header className="awards-stage">
-      <div><p className="eyebrow">The Final Act</p><h1>Awards &amp; Prizes.</h1>
-      <p>{event.results ? "Meet the projects recognised by the FRAME jury." : "Celebrating creativity, innovation and outstanding solutions."}</p>
-      {event.results ? <Link href="/awards/ceremony" className="button gold"><Expand size={16}/> Ceremony Mode</Link> :
-        <><p className="eyebrow">Results announcement</p><Clock date={event.resultsAt}/><p><time dateTime={event.resultsAt}>{formatDate(event.resultsAt, event.timezone)}</time></p></>}
+    <ReactiveSpotlight as="section" intensity="prestigious" border={["cursor", "ignition"]} className="awards-stage">
+      <div>
+        <p className="eyebrow">The Final Act</p>
+        <h1>Awards &amp; Prizes.</h1>
+        <p>{event.results ? "Meet the projects recognised by the FRAME jury." : "Celebrating creativity, innovation and outstanding solutions."}</p>
+        {event.results ? (
+          <MagneticButton variant="gold" href="/awards/ceremony">
+            <AnimatedIcon motion="expand"><Expand size={16}/></AnimatedIcon> Ceremony Mode
+          </MagneticButton>
+        ) : (
+          <><p className="eyebrow">Results announcement</p><Clock date={event.resultsAt}/><p><time dateTime={event.resultsAt}>{formatDate(event.resultsAt, event.timezone)}</time></p></>
+        )}
       </div>
-    </header>
-    <div className="award-grid">{event.awards.map(award => <AwardCard key={award.key} award={award}/>)}</div>
+    </ReactiveSpotlight>
+    {event.awards.length > 1 && (
+      <div style={{ marginTop: "20px" }}>
+        <AnimatedTabIndicator className="cin-filter-pills" role="tablist" aria-label="Award categories" activeKey={selectedAward}>
+          <button type="button" role="tab" aria-selected={selectedAward === "all"} onClick={() => setSelectedAward("all")}>All Categories</button>
+          {event.awards.map(award => (
+            <button key={award.key} type="button" role="tab" aria-selected={selectedAward === award.key} onClick={() => setSelectedAward(award.key)}>
+              {award.label}
+            </button>
+          ))}
+        </AnimatedTabIndicator>
+      </div>
+    )}
+    <RevealOnScroll>
+      <div className="award-grid">
+        {visibleAwards.map(award => {
+          const rank = event.awards.findIndex(item => item.key === award.key);
+          return <AwardCard key={award.key} award={award} rank={rank} selected={selectedAward === award.key}/>;
+        })}
+      </div>
+    </RevealOnScroll>
   </>;
 }
 
@@ -190,23 +302,46 @@ export function Ceremony({ privateAwards }: { privateAwards?: Award[] }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  if (!award) return <div className="panel state-message"><h1>The Final Act</h1><p>Results are still under wraps.</p><Link className="button secondary" href="/awards">Back to awards</Link></div>;
-  return <section className="ceremony" ref={stage}>
-    <div className="ceremony-controls">
-      <Link className="button secondary" href={privateAwards ? "/workspace?section=awards" : "/awards"}><ChevronLeft size={16}/> Back</Link>
+  if (!award) return <div className="panel state-message"><h1>The Final Act</h1><p>Results are still under wraps.</p><CinematicButton variant="secondary" href="/awards">Back to awards</CinematicButton></div>;
+  return <section className="ceremony" ref={stage} data-revealed={revealed ? "true" : undefined}>
+    <div className="ceremony-controls" style={{ position: "relative", zIndex: 2 }}>
+      <CinematicButton variant="secondary" href={privateAwards ? "/workspace?section=awards" : "/awards"}>
+        <AnimatedIcon motion="left"><ChevronLeft size={16}/></AnimatedIcon> Back
+      </CinematicButton>
       <button className="icon-button" aria-label={sound ? "Mute ceremony sound" : "Enable ceremony sound"} aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? <Volume2/> : <VolumeX/>}</button>
       <button className="icon-button" aria-label="Toggle fullscreen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void stage.current?.requestFullscreen().catch(() => {}); }}><Expand/></button>
     </div>
-    <div className="ceremony-content"><Trophy size={48}/><p className="eyebrow">{privateAwards ? "Private presentation" : "The Final Act"}</p><h1>{award.label}</h1>
+    {awards.length > 1 && (
+      <div style={{ display: "flex", justifyContent: "center", position: "relative", zIndex: 2, marginTop: "10px" }}>
+        <AnimatedTabIndicator className="cin-filter-pills" role="tablist" aria-label="Award categories" activeKey={award.key}>
+          {awards.map((item, pos) => (
+            <button key={item.key} type="button" role="tab" aria-selected={pos === index} onClick={() => { setIndex(pos); setRevealed(false); }}>
+              {item.label}
+            </button>
+          ))}
+        </AnimatedTabIndicator>
+      </div>
+    )}
+    <div className="ceremony-content" style={{ position: "relative", zIndex: 2 }}>
+      <Trophy size={48}/>
+      <p className="eyebrow">{privateAwards ? "Private presentation" : "The Final Act"}</p>
+      <h1 key={award.key}>{award.label}</h1>
       {revealed ? <div className="winner-reveal">
         {award.project && <><h2>{award.project.title}</h2><p>{award.project.team}</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={imageUrl(award.project.thumbnail)} alt={award.project.title + " website screenshot"}/>
-        {!privateAwards && <Link href={"/gallery/" + award.project.id} className="text-link">Explore Project <ArrowUpRight size={15}/></Link>}</>}
+        {!privateAwards && <Link href={"/gallery/" + award.project.id} className="text-link">Explore Project <AnimatedIcon motion="diag"><ArrowUpRight size={15}/></AnimatedIcon></Link>}</>}
         {!award.project && <p>No project selected for this award.</p>}{award.amount > 0 && <p className="prize-value">{money(award.amount)}</p>}
-      </div> : <button className="button gold" onClick={reveal}>Reveal Winner <Clapperboard size={17}/></button>}
+      </div> : <MagneticButton variant="gold" onClick={reveal}>Reveal Winner <Clapperboard size={17}/></MagneticButton>}
     </div>
-    <div className="ceremony-navigation"><button className="button secondary" disabled={index === 0} onClick={() => change(-1)}><ChevronLeft size={18}/>Previous</button><span>{index + 1} / {awards.length}</span>
-    <button className="button secondary" disabled={index === awards.length - 1} onClick={() => change(1)}>Next <ChevronRight size={18}/></button></div>
+    <div className="ceremony-navigation" style={{ position: "relative", zIndex: 2 }}>
+      <CinematicButton variant="secondary" disabled={index === 0} onClick={() => change(-1)}>
+        <AnimatedIcon motion="left"><ChevronLeft size={18}/></AnimatedIcon>Previous
+      </CinematicButton>
+      <span>{index + 1} / {awards.length}</span>
+      <CinematicButton variant="secondary" disabled={index === awards.length - 1} onClick={() => change(1)}>
+        Next <AnimatedIcon motion="right"><ChevronRight size={18}/></AnimatedIcon>
+      </CinematicButton>
+    </div>
   </section>;
 }

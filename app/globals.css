@@ -139,7 +139,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .gallery-preview, .awards-preview { border-radius: 12px; border: 1px solid #ffffff4d; min-height: clamp(150px,10.3vw,199px); overflow: hidden; transition: border-color .3s; }
 .gallery-preview:hover, .awards-preview:hover { border-color: #e5b677b3; }
 .gallery-preview { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center; padding: 17px; background: linear-gradient(135deg,#10161eb9,#0e141bdc), url("/art/gallery.webp") center 45% / cover; }
-.gallery-preview > svg { width: 39px; height: 39px; color: #ffde9d; filter: drop-shadow(0 0 6px #ffb453ab); stroke-width: 1.65; }
+.gallery-preview > svg, .gallery-preview > a > svg { width: 39px; height: 39px; color: #ffde9d; filter: drop-shadow(0 0 6px #ffb453ab); stroke-width: 1.65; }
 .gallery-preview h3 { font-size: clamp(17px,1.25vw,25px); }
 .gallery-preview p { font-size: clamp(10px,.72vw,14px); }
 .awards-preview { background: linear-gradient(90deg,#251e18ad,#2d1a0d7d 42%,transparent 76%), url("/art/awards.webp") right 54% / cover; display: flex; align-items: center; padding-left: clamp(17px,3.4vw,69px); }
@@ -151,7 +151,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 @keyframes dust { 0% { opacity: .12; transform: translate(-4px,5px); } 100% { opacity: .85; transform: translate(6px,-8px); } }
 @keyframes enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
 
-.inner-page, .workspace { max-width: 1400px; margin-inline: auto; padding: clamp(22px,4vw,70px); animation: enter .32s ease-out both; }
+.inner-page, .workspace { max-width: 1400px; margin-inline: auto; padding: clamp(22px,4vw,70px); }
 .page-heading { margin: 8px 0 clamp(24px,3vw,48px); }
 .page-heading h1, .detail-banner h1, .account-card h1, .awards-stage h1, .premiere-lock h1, .ceremony h1, .state-message h1 { font-size: clamp(37px, 5vw, 77px); letter-spacing: -.048em; margin: 8px 0 13px; }
 .page-heading > p:not(.eyebrow), .detail-banner p:not(.eyebrow), .awards-stage p:not(.eyebrow) { color: #e6e0da; font-size: clamp(14px,1.17vw,19px); max-width: 640px; }

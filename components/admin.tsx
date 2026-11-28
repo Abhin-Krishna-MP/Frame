@@ -2,10 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Download, Expand, Plus, Search } from "lucide-react";
+import { ArrowRight, CircleAlert, Download, Expand, Plus, Search } from "lucide-react";
 import { type Challenge, type Event, type Project, type Workspace } from "@/lib/model";
 import { imageUrl, formatDate, money } from "@/lib/display";
 import { field, ImageInput, Section, TeamFields, teamFields, type Execute } from "./workspace";
+import { AnimatedCounter, AnimatedIcon, AnimatedTabIndicator, CinematicButton, MagneticButton, ReactiveSpotlight } from "./motion";
 
 type Admin = NonNullable<Workspace["admin"]>;
 type AdminProps = { view: Workspace; section: string; execute: Execute; busy: boolean };
@@ -27,13 +28,14 @@ function download(name: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function SearchField({ query, setQuery, title }: { query: string; setQuery: (value: string) => void; title: string }) {
-  return <label className="workspace-search"><span><Search size={15}/> {title}</span><input type="search" value={query} onChange={e => setQuery(e.target.value)}/></label>;
+  return <label className="workspace-search"><span><Search className="cin-search-icon" size={15}/> {title}</span><input type="search" value={query} onChange={e => setQuery(e.target.value)}/></label>;
 }
 function Credentials() {
   return <><label>Email<input type="email" name="email" required autoComplete="off"/></label>
     <label>Initial password<input type="password" name="password" required minLength={12} maxLength={128} autoComplete="new-password"/><small>Share securely with the account holder.</small></label></>;
 }
 const getAccount = (data: FormData) => ({ email: field(data, "email"), password: field(data, "password") });
+
 function Teams({ admin, execute, busy }: Base) {
   const [query, setQuery] = useState("");
   const [importError, setImportError] = useState("");
@@ -42,7 +44,7 @@ function Teams({ admin, execute, busy }: Base) {
   return <div className="workspace-columns wide">
     <Section title="Registered teams" subtitle="Manage participant access and review submission status.">
       <div className="admin-toolbar"><SearchField title="Find teams" query={query} setQuery={setQuery}/>
-        <button className="button secondary" onClick={() => download("frame-teams.json", admin.teams)}><Download size={15}/>Export Teams</button></div>
+        <CinematicButton variant="secondary" type="button" onClick={() => download("frame-teams.json", admin.teams)}><Download size={15}/>Export Teams</CinematicButton></div>
       {!teams.length && <p className="form-note">No matching teams.</p>}
       {teams.map(team => <details className="workspace-record" key={team.id}>
         <summary><strong>{team.name}</strong> · {team.email} <span>{admin.entries.some(entry => entry.teamId === team.id && entry.submittedAt) ? "Submitted" : team.active ? "Active" : "Disabled"}</span></summary>
@@ -55,7 +57,7 @@ function Teams({ admin, execute, busy }: Base) {
           <label>Deadline exception <small>Optional ISO-8601 timestamp with offset. Must end before the gallery or judging opens.</small><input name="exceptionUntil" defaultValue={team.exceptionUntil ?? ""} placeholder="2027-04-12T18:30:00+05:30"/></label>
           <label className="check"><input name="active" type="checkbox" defaultChecked={!!team.active}/> Account active</label>
           <p className="form-note"><code>{team.id}</code></p>
-          <button className="button gold" disabled={busy}>Save Team</button>
+          <MagneticButton variant="gold" disabled={busy}>Save Team</MagneticButton>
         </form>
       </details>)}
     </Section>
@@ -66,7 +68,7 @@ function Teams({ admin, execute, busy }: Base) {
           const form = event.currentTarget;
           const data = new FormData(form);
           if (await execute("admin-team-create", { teams: [{ account: getAccount(data), team: teamFields(data) }] }, "Team created.")) form.reset();
-        }}><TeamFields/><Credentials/><button className="button gold" disabled={busy}><Plus size={16}/>Create Team</button></form>
+        }}><TeamFields/><Credentials/><MagneticButton variant="gold" disabled={busy}><Plus size={16}/>Create Team</MagneticButton></form>
       </Section>
       <Section title="Import teams" subtitle="Upload up to 50 team records at a time.">
         <button className="text-link unstyled" onClick={() => download("frame-team-import-template.json", blank)}>Download JSON template <Download size={14}/></button>
@@ -82,7 +84,7 @@ function Teams({ admin, execute, busy }: Base) {
             await execute("admin-team-create", { teams: records }, "Team import complete.");
           } catch (error) { setImportError((error as Error).message); }
           finally { input.value = ""; }
-        }}/></label>{importError && <p className="error" role="alert">{importError}</p>}
+        }}/></label>{importError && <p className="error" role="alert"><CircleAlert size={16}/> {importError}</p>}
       </Section>
     </div>
   </div>;
@@ -126,7 +128,7 @@ function EventSettings({ admin, execute, busy }: Base) {
         update={records => setCriteria(records.map(({ key, label, amount }) => ({ key, label, max: amount })))} min={1}/>
       <ConfigRows title="Awards" amount="Prize amount (INR)" records={awards} update={setAwards} min={0}/>
       <label className="check"><input type="checkbox" name="confirm"/> I confirm changes to access, release timing, or competition phase.</label>
-      <button className="button gold" disabled={busy}>Save Event Settings</button>
+      <MagneticButton variant="gold" disabled={busy} loading={busy} loadingLabel="Saving…">Save Event Settings</MagneticButton>
     </form>
   </Section>;
 }
@@ -137,9 +139,9 @@ function ConfigRows({ title, amount, records, update, min }: { title: string; am
       <label>Key<input required value={record.key} pattern="[a-z0-9]+(-[a-z0-9]+)*" onChange={e => change(index, { key: e.target.value })}/></label>
       <label>Label<input required value={record.label} onChange={e => change(index, { label: e.target.value })}/></label>
       <label>{amount}<input required type="number" min={min} value={record.amount} onChange={e => change(index, { amount: Number(e.target.value) })}/></label>
-      <button type="button" className="button secondary" disabled={records.length <= 1} onClick={() => update(records.filter((_, position) => position !== index))}>Remove</button>
+      <CinematicButton type="button" variant="secondary" disabled={records.length <= 1} onClick={() => update(records.filter((_, position) => position !== index))}>Remove</CinematicButton>
     </div>)}
-    <button type="button" className="button secondary" disabled={records.length >= 20} onClick={() => update([...records, { key: "", label: "", amount: min }])}><Plus size={15}/>Add row</button>
+    <CinematicButton type="button" variant="secondary" disabled={records.length >= 20} onClick={() => update([...records, { key: "", label: "", amount: min }])}><Plus size={15}/>Add row</CinematicButton>
   </fieldset>;
 }
 
@@ -167,7 +169,7 @@ function ChallengeEditor({ challenge, execute, busy, fresh = false }: { challeng
     </select></label><ImageInput ids={uploaded} onChange={setUploaded} label="Upload challenge artwork"/></div>
     <label className="check"><input type="checkbox" name="hidden" defaultChecked={challenge.hidden}/> Hide challenge from the public</label>
     <label className="check"><input type="checkbox" name="custom" defaultChecked={challenge.custom}/> Accept custom universe details</label>
-    <button className="button gold" disabled={busy}>Save Challenge</button>
+    <MagneticButton variant="gold" disabled={busy}>Save Challenge</MagneticButton>
   </form>;
 }
 function Challenges({ view, execute, busy }: Pick<AdminProps, "view" | "execute" | "busy">) {
@@ -183,34 +185,40 @@ function Submissions({ admin, execute, busy }: Base) {
   const [history, setHistory] = useState<Record<string, { version: number; date: string; data: Project }[]>>({});
   const relevant = admin.entries.filter(entry => (entry.team + " " + entry.data.title).toLowerCase().includes(query.toLowerCase())
     && (filter === "all" || (filter === "submitted" ? !!entry.submittedAt : !entry.submittedAt)));
-  return <Section title="Competition submissions"><div className="admin-toolbar">
-    <SearchField title="Find submissions" query={query} setQuery={setQuery}/>
-    <label>Status<select value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All submissions</option><option value="submitted">Final submissions</option><option value="drafts">Drafts only</option></select></label>
-    <button className="button secondary" onClick={() => download("frame-submissions.json", relevant)}><Download size={15}/>Export Submissions</button>
-  </div>
-  {!relevant.length && <p className="form-note">No matching submissions.</p>}
-  {relevant.map(entry => {
-    const project = entry.finalData ?? entry.data;
-    return <details key={entry.id} className="workspace-record"><summary><strong>{project.title || "Untitled draft"}</strong> · {entry.team}
-      <span>{entry.submittedAt ? entry.visible ? "Approved" : "Hidden" : "Draft"}</span></summary>
-      <div className="form-stack">
-        <p>{project.description}</p>
-        {project.live && <a className="text-link" href={project.live} target="_blank" rel="noopener noreferrer">Visit website ↗</a>}
-        {project.thumbnail && /* eslint-disable-next-line @next/next/no-img-element */ <img className="project-hero admin-project-image" src={imageUrl(project.thumbnail)} alt="Submitted website screenshot"/>}
-        {project.demo && <p className="private-note"><strong>Private demo instructions</strong><br/>{project.demo}</p>}
-        <div className="button-row">
-          {entry.submittedAt && <button className="button secondary" disabled={busy} onClick={() => void execute("admin-moderate", { entry: entry.id, visible: !entry.visible }, "Gallery visibility updated.")}>{entry.visible ? "Hide from Gallery" : "Approve for Gallery"}</button>}
-          <button className="button secondary" disabled={busy} onClick={async () => {
-            const data = await execute<{version: number; date: string; data: Project}[]>("admin-history", { entry: entry.id });
-            if (data) setHistory(previous => ({ ...previous, [entry.id]: data }));
-          }}>Load Revision History</button>
+  return <Section title="Competition submissions">
+    <AnimatedTabIndicator className="cin-filter-pills" role="tablist" aria-label="Submission filters" activeKey={filter}>
+      <button type="button" role="tab" aria-selected={filter === "all"} onClick={() => setFilter("all")}>All Submissions</button>
+      <button type="button" role="tab" aria-selected={filter === "submitted"} onClick={() => setFilter("submitted")}>Final Submissions</button>
+      <button type="button" role="tab" aria-selected={filter === "drafts"} onClick={() => setFilter("drafts")}>Drafts Only</button>
+    </AnimatedTabIndicator>
+    <div className="admin-toolbar">
+      <SearchField title="Find submissions" query={query} setQuery={setQuery}/>
+      <label>Status<select value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All submissions</option><option value="submitted">Final submissions</option><option value="drafts">Drafts only</option></select></label>
+      <CinematicButton variant="secondary" type="button" onClick={() => download("frame-submissions.json", relevant)}><Download size={15}/>Export Submissions</CinematicButton>
+    </div>
+    {!relevant.length && <p className="form-note">No matching submissions.</p>}
+    {relevant.map(entry => {
+      const project = entry.finalData ?? entry.data;
+      return <details key={entry.id} className="workspace-record"><summary><strong>{project.title || "Untitled draft"}</strong> · {entry.team}
+        <span>{entry.submittedAt ? entry.visible ? "Approved" : "Hidden" : "Draft"}</span></summary>
+        <div className="form-stack">
+          <p>{project.description}</p>
+          {project.live && <a className="text-link" href={project.live} target="_blank" rel="noopener noreferrer">Visit website ↗</a>}
+          {project.thumbnail && /* eslint-disable-next-line @next/next/no-img-element */ <img className="project-hero admin-project-image" src={imageUrl(project.thumbnail)} alt="Submitted website screenshot"/>}
+          {project.demo && <p className="private-note"><strong>Private demo instructions</strong><br/>{project.demo}</p>}
+          <div className="button-row">
+            {entry.submittedAt && <CinematicButton type="button" variant="secondary" disabled={busy} onClick={() => void execute("admin-moderate", { entry: entry.id, visible: !entry.visible }, "Gallery visibility updated.")}>{entry.visible ? "Hide from Gallery" : "Approve for Gallery"}</CinematicButton>}
+            <CinematicButton type="button" variant="secondary" disabled={busy} onClick={async () => {
+              const data = await execute<{version: number; date: string; data: Project}[]>("admin-history", { entry: entry.id });
+              if (data) setHistory(previous => ({ ...previous, [entry.id]: data }));
+            }}>Load Revision History</CinematicButton>
+          </div>
+          {history[entry.id] && (history[entry.id].length ? <ul className="clean-list">{history[entry.id].map(revision => <li key={revision.version}>
+            <strong>Revision {revision.version}</strong> · {formatDate(revision.date, admin.event.timezone)}<p>{revision.data.title}</p>
+            <button className="text-link unstyled" onClick={() => download("frame-revision-" + revision.version + ".json", revision.data)}>Export revision <Download size={14}/></button></li>)}</ul> : <p className="form-note">No final revision yet.</p>)}
         </div>
-        {history[entry.id] && (history[entry.id].length ? <ul className="clean-list">{history[entry.id].map(revision => <li key={revision.version}>
-          <strong>Revision {revision.version}</strong> · {formatDate(revision.date, admin.event.timezone)}<p>{revision.data.title}</p>
-          <button className="text-link unstyled" onClick={() => download("frame-revision-" + revision.version + ".json", revision.data)}>Export revision <Download size={14}/></button></li>)}</ul> : <p className="form-note">No final revision yet.</p>)}
-      </div>
-    </details>;
-  })}
+      </details>;
+    })}
   </Section>;
 }
 
@@ -219,9 +227,9 @@ function Judging({ admin, execute, busy }: Base) {
   const ranked = [...entries].sort((a, b) => (b.average ?? -1) - (a.average ?? -1));
   return <div className="workspace-columns wide">
     <Section title="Evaluation progress" subtitle="Scores average each active judge’s total. Projects are ranked once every assigned judge has submitted. Tied projects share a rank.">
-      <div className="button-row"><button className="button secondary" onClick={() => download("frame-results.json", {
+      <div className="button-row"><CinematicButton type="button" variant="secondary" onClick={() => download("frame-results.json", {
         criteria: admin.event.criteria, scores: ranked.map(({ id, team, finalData, average, finished, assigned, rank }) => ({ id, team, title: finalData?.title, average, finished, assigned, rank })), winners: admin.awards
-      })}><Download size={15}/>Export Results</button><Link href="/workspace?section=event" className="text-link">Edit judging criteria <ArrowRight size={15}/></Link></div>
+      })}><Download size={15}/>Export Results</CinematicButton><Link href="/workspace?section=event" className="text-link">Edit judging criteria <AnimatedIcon motion="right"><ArrowRight size={15}/></AnimatedIcon></Link></div>
       {!ranked.length && <p className="form-note">Final submissions will appear here.</p>}
       {ranked.map(entry => <details className="workspace-record" key={entry.id}><summary><strong>{entry.finalData?.title}</strong> · {entry.team}
         <span>{entry.average === null ? `${entry.finished}/${entry.assigned} complete` : `Rank ${entry.rank} · ${entry.average.toFixed(2)}${ranked.filter(item => item.rank === entry.rank).length > 1 ? " (tie)" : ""}`}</span></summary>
@@ -241,7 +249,7 @@ function Judging({ admin, execute, busy }: Base) {
           event.preventDefault();
           const form = event.currentTarget;
           if (await execute("admin-judge-create", getAccount(new FormData(form)), "Judge account created.")) form.reset();
-        }}><Credentials/><button className="button gold" disabled={busy}><Plus size={16}/>Create Judge</button></form>
+        }}><Credentials/><MagneticButton variant="gold" disabled={busy}><Plus size={16}/>Create Judge</MagneticButton></form>
         <ul className="clean-list">{admin.judges.map(judge => <li key={judge.id}>{judge.email} <button className="text-link unstyled" disabled={busy} onClick={() => void execute("admin-judge", { judge: judge.id, active: !judge.active }, "Judge access updated.")}>{judge.active ? "Disable" : "Enable"}</button></li>)}</ul>
       </Section>
       <Section title="Assign a project">
@@ -252,22 +260,23 @@ function Judging({ admin, execute, busy }: Base) {
         }}>
           <label>Judge<select aria-label="Judge" name="judge" required><option value="">Choose judge</option>{admin.judges.filter(judge => judge.active).map(judge => <option value={judge.id} key={judge.id}>{judge.email}</option>)}</select></label>
           <label>Project<select aria-label="Project" name="entry" required><option value="">Choose project</option>{entries.map(entry => <option value={entry.id} key={entry.id}>{entry.finalData?.title} · {entry.team}</option>)}</select></label>
-          <button className="button gold" disabled={busy}>Assign Project</button>
+          <MagneticButton variant="gold" disabled={busy}>Assign Project</MagneticButton>
         </form>
       </Section>
     </div>
   </div>;
 }
+
 function Winners({ admin, execute, busy }: Base) {
   return <Section title="Official awards" subtitle="Select winners and resolve tied scores using the judging records. Save each award before scheduling publication in Event Settings.">
-    <div className="button-row"><Link href="/workspace?section=ceremony" className="button secondary"><Expand size={15}/>Private Ceremony</Link><Link href="/workspace?section=event" className="text-link">Publication settings <ArrowRight size={15}/></Link></div>
+    <div className="button-row"><CinematicButton variant="secondary" href="/workspace?section=ceremony"><AnimatedIcon motion="expand"><Expand size={15}/></AnimatedIcon>Private Ceremony</CinematicButton><Link href="/workspace?section=event" className="text-link">Publication settings <AnimatedIcon motion="right"><ArrowRight size={15}/></AnimatedIcon></Link></div>
     {admin.event.awards.map(award => <form className="award-editor" key={award.key} onSubmit={event => {
       event.preventDefault();
       void execute("admin-award", { key: award.key, entry: field(new FormData(event.currentTarget), "entry") }, "Award selection saved.");
     }}>
       <label>{award.label} · {money(award.amount)}<select name="entry" defaultValue={admin.awards[award.key] ?? ""}><option value="">No winner selected</option>
         {admin.entries.filter(entry => entry.finalData && entry.visible).map(entry => <option key={entry.id} value={entry.id}>{entry.finalData?.title} · {entry.team}{entry.rank ? " · rank " + entry.rank : ""}</option>)}</select></label>
-      <button className="button gold" disabled={busy || admin.event.resultsPublished}>Save Winner</button>
+      <MagneticButton variant="gold" disabled={busy || admin.event.resultsPublished}>Save Winner</MagneticButton>
     </form>)}
   </Section>;
 }
@@ -288,9 +297,18 @@ export function AdminDashboard({ view, section, execute, busy }: AdminProps) {
     ["Registered Teams", admin.teams.length], ["Final Submissions", view.event.stats.submissions],
     ["Awaiting Submission", admin.teams.length - view.event.stats.submissions], ["Fully Evaluated", admin.entries.filter(entry => entry.average !== null).length],
     ["Registered Judges", admin.judges.length], ["Showcase Views", view.event.stats.views]
-  ];
+  ] as const;
   return <div className="workspace-columns wide">
-    <Section title="Competition overview"><div className="overview-stats">{stats.map(([label, value]) => <div className="panel" key={label}><strong>{value}</strong><span>{label}</span></div>)}</div></Section>
+    <Section title="Competition overview">
+      <div className="overview-stats">
+        {stats.map(([label, value]) => (
+          <ReactiveSpotlight as="div" intensity="subtle" border={["cursor"]} className="panel" key={label}>
+            <strong><AnimatedCounter value={value}/></strong>
+            <span>{label}</span>
+          </ReactiveSpotlight>
+        ))}
+      </div>
+    </Section>
     <Section title="Publish announcement" subtitle="Announcements appear in the public notification menu and team dashboards.">
       <form className="form-stack" onSubmit={async event => {
         event.preventDefault();
@@ -298,7 +316,7 @@ export function AdminDashboard({ view, section, execute, busy }: AdminProps) {
         const data = new FormData(form);
         if (await execute("admin-announce", { title: field(data, "title"), message: field(data, "message") }, "Announcement published.")) form.reset();
       }}><label>Announcement title<input name="title" required maxLength={100}/></label><label>Message<textarea name="message" rows={5} required maxLength={3000}/></label>
-        <button className="button gold" disabled={busy}>Publish Announcement</button></form>
+        <MagneticButton variant="gold" disabled={busy}>Publish Announcement</MagneticButton></form>
     </Section>
   </div>;
 }

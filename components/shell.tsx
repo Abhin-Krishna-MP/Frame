@@ -1,11 +1,19 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell, ChevronDown, CircleHelp, Clapperboard, CodeXml, Eye, FileText, House, Image as Picture, Menu, Trophy, UserRound, Users, X } from "lucide-react";
 import type { PublicEvent, Role } from "@/lib/model";
 import { money } from "@/lib/display";
+import {
+  AnimatedCounter,
+  AnimatedTabIndicator,
+  FilmTransition,
+  SharedTransitionProvider,
+  isFinePointer,
+  isReducedMotion
+} from "./motion";
 
 const EventContext = createContext<PublicEvent | null>(null);
 export function useEvent() { return useContext(EventContext)!; }
@@ -26,10 +34,25 @@ export function Brand() {
   return <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><strong>FRAME<span>.</span></strong><small>A CINEMATIC<br/> WEB DEVELOPMENT<br/> COMPETITION</small></Link>;
 }
 
+function handleSurfacePointer(event: ReactPointerEvent<HTMLElement>) {
+  if (isReducedMotion() || !isFinePointer() || event.pointerType !== "mouse") return;
+  const el = event.currentTarget;
+  const rect = el.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  el.style.setProperty("--mx", `${(((event.clientX - rect.left) / rect.width) * 100).toFixed(1)}%`);
+  el.style.setProperty("--my", `${(((event.clientY - rect.top) / rect.height) * 100).toFixed(1)}%`);
+  el.style.setProperty("--spot-opacity", "1");
+}
+
+function clearSurfacePointer(event: ReactPointerEvent<HTMLElement>) {
+  event.currentTarget.style.setProperty("--spot-opacity", "0");
+}
+
 export function FrameShell({ children, initial, role }: { children: ReactNode; initial: PublicEvent; role?: Role }) {
   const pathname = usePathname();
   const router = useRouter();
   const stage = useRef(initial.phase + initial.challengesOpen);
+  const sidebarRef = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState(false);
   const [event, setEvent] = useState(initial);
   useEffect(() => { setEvent(initial); }, [initial]);
@@ -53,40 +76,89 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
     return () => { clearInterval(timer); controller.abort(); document.removeEventListener("visibilitychange", refresh); };
   }, [pathname, router]);
 
+  useEffect(() => {
+    setMenu(false);
+  }, [pathname]);
+
   const stats = [
-    { value: event.stats.teams, label: "Teams", icon: Users }, { value: event.stats.submissions, label: "Submissions", icon: CodeXml },
-    { value: event.stats.views, label: "Views", icon: Eye }, { value: event.stats.challenges, label: "Challenges", icon: Clapperboard },
-    { value: money(event.stats.prize), label: "Total prize pool", icon: Trophy }
-  ];
+    { value: event.stats.teams, label: "Teams", icon: Users, prize: false },
+    { value: event.stats.submissions, label: "Submissions", icon: CodeXml, prize: false },
+    { value: event.stats.views, label: "Views", icon: Eye, prize: false },
+    { value: event.stats.challenges, label: "Challenges", icon: Clapperboard, prize: false },
+    { value: event.stats.prize, label: "Total prize pool", icon: Trophy, prize: true }
+  ] as const;
+
+  const setNavHover = (active: boolean) => {
+    if (!sidebarRef.current) return;
+    if (active) sidebarRef.current.setAttribute("data-nav-hover", "true");
+    else sidebarRef.current.removeAttribute("data-nav-hover");
+  };
+
   return <EventContext.Provider value={event}>
-    <a className="skip-link" href="#main">Skip to content</a>
-    <aside className={menu ? "sidebar menu-open" : "sidebar"}>
-      <Brand/>
-      <button className="mobile-menu icon-button" aria-expanded={menu} aria-controls="site-navigation" aria-label={menu ? "Close navigation" : "Open navigation"} onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
-      <nav id="site-navigation" aria-label="Main navigation">
-        {navigation.map(({ name, href, icon: Icon }) => {
-          const active = href === "/" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-          return <Link href={href} key={href} aria-current={active ? "page" : undefined} onClick={() => setMenu(false)}><Icon size={19}/>{name}</Link>;
-        })}
-      </nav>
-      <div className="projector" aria-hidden="true"><i/><i/><i/><i/></div>
-    </aside>
-    <div className="site">
-      <header className="topbar">
-        <div className="statistics" aria-label="Competition statistics"><Laurel/>
-          {stats.map(({ label, value, icon: Icon }) => <div className="stat" key={label}><Icon/><div><b>{typeof value === "number" ? value.toLocaleString("en-IN") : value}</b><span>{label}</span></div></div>)}
-          <Laurel right/>
-        </div>
-        <div className="top-actions">
-          <details className="top-popover"><summary className="icon-button" aria-label="Announcements"><Bell size={21}/></summary>
-            <div><h2>Announcements</h2>{event.announcements.length ? event.announcements.slice(0, 4).map(item => <p key={item.date + item.title}><strong>{item.title}</strong><br/>{item.message}</p>) : <p>No announcements yet.</p>}</div>
-          </details>
-          <details className="top-popover"><summary className="profile-button" aria-label="Account menu"><span className="avatar"><UserRound size={16}/></span><ChevronDown size={13}/></summary>
-            <div><h2>{role ? "Your workspace" : "Competition access"}</h2><Link href={role ? "/workspace" : "/login"}>{role ? "Open dashboard" : "Sign in"}</Link>{!role && event.registration && <Link href="/register">Register a team</Link>}</div>
-          </details>
-        </div>
-      </header>
-      <main id="main">{children}</main>
-    </div>
+    <SharedTransitionProvider>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <aside ref={sidebarRef} className={menu ? "sidebar menu-open" : "sidebar"}>
+        <Brand/>
+        <button className="mobile-menu icon-button" aria-expanded={menu} aria-controls="site-navigation" aria-label={menu ? "Close navigation" : "Open navigation"} onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
+        <AnimatedTabIndicator
+          as="nav"
+          id="site-navigation"
+          aria-label="Main navigation"
+          indicatorClass="cin-nav-indicator"
+          activeKey={pathname + String(menu)}
+        >
+          {navigation.map(({ name, href, icon: Icon }) => {
+            const active = href === "/" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+            return (
+              <Link
+                href={href}
+                key={href}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setMenu(false)}
+                onPointerEnter={e => { handleSurfacePointer(e); setNavHover(true); }}
+                onPointerMove={handleSurfacePointer}
+                onPointerLeave={e => { clearSurfacePointer(e); setNavHover(false); }}
+              >
+                <Icon size={19}/>{name}
+              </Link>
+            );
+          })}
+        </AnimatedTabIndicator>
+        <div className="projector" aria-hidden="true"><i/><i/><i/><i/></div>
+      </aside>
+      <div className="site">
+        <header className="topbar">
+          <div className="statistics" aria-label="Competition statistics"><Laurel/>
+            {stats.map(({ label, value, icon: Icon, prize }) => (
+              <div
+                className={prize ? "stat stat--prize" : "stat"}
+                key={label}
+                onPointerEnter={handleSurfacePointer}
+                onPointerMove={handleSurfacePointer}
+                onPointerLeave={clearSurfacePointer}
+              >
+                <Icon/>
+                <div>
+                  <b><AnimatedCounter value={value} format={prize ? money : undefined}/></b>
+                  <span>{label}</span>
+                </div>
+              </div>
+            ))}
+            <Laurel right/>
+          </div>
+          <div className="top-actions">
+            <details className="top-popover">
+              <summary className="icon-button" aria-label="Announcements"><Bell className="bell-icon" size={21}/></summary>
+              <div><h2>Announcements</h2>{event.announcements.length ? event.announcements.slice(0, 4).map(item => <p key={item.date + item.title}><strong>{item.title}</strong><br/>{item.message}</p>) : <p>No announcements yet.</p>}</div>
+            </details>
+            <details className="top-popover">
+              <summary className="profile-button" aria-label="Account menu"><span className="avatar"><UserRound size={16}/></span><ChevronDown size={13}/></summary>
+              <div><h2>{role ? "Your workspace" : "Competition access"}</h2><Link href={role ? "/workspace" : "/login"}>{role ? "Open dashboard" : "Sign in"}</Link>{!role && event.registration && <Link href="/register">Register a team</Link>}</div>
+            </details>
+          </div>
+        </header>
+        <main id="main"><FilmTransition>{children}</FilmTransition></main>
+      </div>
+    </SharedTransitionProvider>
   </EventContext.Provider>;
 }

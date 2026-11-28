@@ -1,0 +1,538 @@
+/* ============================================================================
+   FRAME — Art-Directed Challenge Card Typography & Poster Lighting
+   ============================================================================ */
+
+/* Refined "Choose Your Universe" Section Heading */
+.challenge-section .section-heading h2 em,
+.challenge-heading-accent {
+  font-style: italic;
+  font-weight: 580;
+  background: linear-gradient(125deg, #fff2d2 0%, #f5d5a1 45%, #d69848 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(236, 180, 92, 0.22));
+}
+
+.challenge-section .gold-line {
+  position: relative;
+  overflow: hidden;
+  width: 58px;
+  height: 2px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 240, 200, 0.9), rgba(230, 175, 97, 0.6) 65%, transparent);
+  box-shadow: 0 0 12px rgba(255, 174, 72, 0.48);
+}
+
+.challenge-section .gold-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #fff8e2, transparent);
+  transform: translateX(-100%);
+  animation: ct-heading-beam 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes ct-heading-beam {
+  0%, 55% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(130%);
+    opacity: 0;
+  }
+}
+
+/* Base Challenge Card Poster Frame & Theme Variables */
+.challenge-card {
+  --card-accent: 232, 188, 120;
+  --title-px: 0px;
+  --title-py: 0px;
+  container-type: inline-size;
+  border-color: rgba(204, 212, 220, 0.22);
+}
+
+.challenge-card::before {
+  background: linear-gradient(
+    180deg,
+    rgba(8, 12, 18, 0.08) 0%,
+    rgba(9, 14, 20, 0.48) 36%,
+    rgba(8, 13, 19, 0.88) 64%,
+    rgba(7, 11, 16, 0.97) 100%
+  );
+  transition: opacity var(--dur-hover) var(--ease-cinematic), background var(--dur-hover) var(--ease-cinematic);
+}
+
+.challenge-card:hover {
+  border-color: rgba(var(--card-accent), 0.78);
+  box-shadow:
+    inset 0 0 20px rgba(var(--card-accent), 0.16),
+    0 16px 34px rgba(0, 0, 0, 0.58),
+    0 0 24px rgba(var(--card-accent), 0.18);
+}
+
+/* Movie-specific subtle spotlight & border tinting */
+.challenge-card .cin-spotlight {
+  background: radial-gradient(
+    210px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(var(--card-accent), 0.19),
+    rgba(var(--card-accent), 0.06) 44%,
+    transparent 74%
+  );
+}
+
+.challenge-card .cin-glow-border--cursor {
+  background: radial-gradient(
+    180px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.88),
+    rgba(var(--card-accent), 0.62) 40%,
+    rgba(var(--card-accent), 0.08) 76%
+  );
+}
+
+.challenge-card .cin-glow-border--ignition {
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgba(var(--card-accent), 0.88),
+    rgba(var(--card-accent), 0.42) 48%,
+    rgba(var(--card-accent), 0.12) 86%
+  );
+}
+
+.challenge-card > div {
+  padding: 0 11px 10px;
+}
+
+.challenge-card p:not(.ct-genre) {
+  margin-top: 4px;
+  color: rgba(236, 238, 242, 0.86);
+  font-size: clamp(8px, 4.9cqi, 12px);
+  line-height: 1.24;
+  padding-right: 14px;
+  transition: color var(--dur-hover) var(--ease-cinematic);
+}
+
+.challenge-card:hover p:not(.ct-genre) {
+  color: #f9f6f1;
+}
+
+.challenge-card .card-arrow {
+  color: rgba(var(--card-accent), 0.92);
+  bottom: 7px;
+  right: 8px;
+}
+
+.challenge-card:hover .card-arrow {
+  color: #ffffff;
+  filter: drop-shadow(0 0 6px rgba(var(--card-accent), 0.72));
+}
+
+/* 2.5D Independent Title Depth Layer */
+.ct-lockup {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform: translate3d(var(--title-px), var(--title-py), 0);
+  transition: transform var(--dur-hover) var(--ease-cinematic);
+}
+
+.challenge-card:hover .ct-lockup {
+  transform: translate3d(var(--title-px), calc(var(--title-py) - 2.5px), 0);
+}
+
+.ct-genre {
+  font-family: var(--sans);
+  font-size: clamp(6.5px, 3.5cqi, 9px);
+  font-weight: 580;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(238, 236, 230, 0.76);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.92);
+  transition: color var(--dur-hover) var(--ease-cinematic), letter-spacing var(--dur-hover) var(--ease-cinematic);
+}
+
+.challenge-card:hover .ct-genre {
+  color: rgba(var(--card-accent), 0.98);
+}
+
+.ct-title-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.ct-heading {
+  position: relative;
+  margin: 0;
+  line-height: 0.96;
+  max-width: 100%;
+  overflow-wrap: normal;
+}
+
+.ct-line {
+  display: block;
+  position: relative;
+}
+
+.ct-ornament {
+  display: block;
+  width: min(100%, 108px);
+  height: 7px;
+  margin-top: 2px;
+  color: rgba(234, 228, 218, 0.52);
+  transition: color var(--dur-hover) var(--ease-cinematic), transform var(--dur-hover) var(--ease-cinematic), filter var(--dur-hover) var(--ease-cinematic);
+}
+
+.challenge-card:hover .ct-ornament {
+  color: rgba(var(--card-accent), 0.98);
+  filter: drop-shadow(0 0 6px rgba(var(--card-accent), 0.48));
+}
+
+/* Shared metallic text-sweep technique via luminous resting stops + bright sweep highlight */
+.ct-heading .ct-line {
+  background-size: 240% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition:
+    background-position 0.72s var(--ease-cinematic),
+    filter var(--dur-hover) var(--ease-cinematic),
+    letter-spacing var(--dur-hover) var(--ease-cinematic),
+    transform var(--dur-hover) var(--ease-cinematic);
+}
+
+.challenge-card:hover .ct-heading .ct-line {
+  background-position: 0% 50%;
+}
+
+/* ============================================================================
+   1. SHERLOCK HOLMES — Victorian Engraved Serif
+   ============================================================================ */
+.ct-lockup--sherlock-holmes .ct-heading {
+  text-transform: uppercase;
+}
+
+.ct-lockup--sherlock-holmes .ct-line--top {
+  font-size: clamp(8.5px, 5.9cqi, 18px);
+  letter-spacing: 0.2em;
+  font-weight: 540;
+  background-image: linear-gradient(
+    105deg,
+    #fff7e2 0%,
+    #eccf92 22%,
+    #fff9ef 44%,
+    #dfd1b5 68%,
+    #f1e8d6 100%
+  );
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9));
+}
+
+.ct-lockup--sherlock-holmes .ct-line--main {
+  font-size: clamp(12.5px, 10cqi, 30px);
+  letter-spacing: 0.13em;
+  font-weight: 680;
+  margin-top: 1px;
+  background-image: linear-gradient(
+    108deg,
+    #fff7e0 0%,
+    #ecc276 20%,
+    #fbf4e6 45%,
+    #dfd0af 72%,
+    #f2eadb 100%
+  );
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.92));
+}
+
+.challenge-card:hover .ct-lockup--sherlock-holmes .ct-line--main {
+  filter: drop-shadow(0 2px 10px rgba(218, 178, 108, 0.36));
+}
+
+/* ============================================================================
+   2. JOHN WICK — Bold Condensed Razor Action
+   ============================================================================ */
+.ct-lockup--john-wick .ct-heading {
+  text-transform: uppercase;
+}
+
+.ct-lockup--john-wick .ct-line--kicker {
+  font-size: clamp(8px, 5.4cqi, 15px);
+  font-weight: 760;
+  letter-spacing: 0.34em;
+  background-image: linear-gradient(108deg, #ff7078 0%, #ffffff 28%, #e4e8f0 68%, #d8dee8 100%);
+  transform: skewX(-6deg);
+  transform-origin: left bottom;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.92));
+}
+
+.ct-lockup--john-wick .ct-line--blade {
+  font-size: clamp(17px, 14.5cqi, 41px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  line-height: 0.88;
+  transform: scaleX(0.86);
+  transform-origin: left bottom;
+  background-image: linear-gradient(
+    108deg,
+    #ffffff 0%,
+    #ff6c74 18%,
+    #ffffff 36%,
+    #e8edf5 66%,
+    #cfd6e2 100%
+  );
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.95));
+}
+
+.challenge-card[data-theme="john-wick"]:hover > img {
+  filter: brightness(1.06) contrast(1.13);
+}
+
+.challenge-card:hover .ct-lockup--john-wick .ct-line--blade {
+  filter: drop-shadow(0 2px 12px rgba(214, 52, 62, 0.44));
+}
+
+/* ============================================================================
+   3. INTERSTELLAR — Minimalist Wide-Tracked Starlight Sans
+   ============================================================================ */
+.ct-lockup--interstellar .ct-heading {
+  text-transform: uppercase;
+  line-height: 1.08;
+}
+
+.ct-lockup--interstellar .ct-line--single {
+  font-size: clamp(8.5px, 6.4cqi, 20px);
+  font-weight: 280;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+  background-image: linear-gradient(
+    102deg,
+    #ffffff 0%,
+    #c6e6ff 22%,
+    #ffffff 44%,
+    #d2e4f6 72%,
+    #f2f7ff 100%
+  );
+  filter: drop-shadow(0 0 8px rgba(152, 204, 248, 0.26));
+}
+
+.challenge-card:hover .ct-lockup--interstellar .ct-line--single {
+  letter-spacing: 0.21em;
+  filter: drop-shadow(0 0 12px rgba(188, 224, 255, 0.52));
+}
+
+/* ============================================================================
+   4. INCEPTION — Bold Geometric Architectural Structure
+   ============================================================================ */
+.ct-lockup--inception .ct-title-stage {
+  perspective: 520px;
+}
+
+.ct-lockup--inception .ct-heading {
+  text-transform: uppercase;
+}
+
+.ct-lockup--inception .ct-line--single {
+  font-size: clamp(10.5px, 8.6cqi, 26px);
+  font-weight: 840;
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+  background-image: linear-gradient(
+    110deg,
+    #ffffff 0%,
+    #b6d3f2 24%,
+    #ffffff 48%,
+    #d8e2ee 74%,
+    #eef3fa 100%
+  );
+  filter: drop-shadow(0 3px 9px rgba(0, 0, 0, 0.94));
+}
+
+.challenge-card:hover .ct-lockup--inception .ct-line--single {
+  transform: translate3d(0, -2px, 0) rotateX(4deg);
+  letter-spacing: 0.15em;
+  filter: drop-shadow(0 5px 14px rgba(138, 176, 218, 0.36));
+}
+
+.challenge-card:hover .ct-ornament--inception {
+  transform: scaleX(1.04);
+}
+
+/* ============================================================================
+   5. THE AVENGERS — Heroic Metallic Silver & Steel Blue
+   ============================================================================ */
+.ct-lockup--the-avengers .ct-heading {
+  text-transform: uppercase;
+}
+
+.ct-lockup--the-avengers .ct-line--prefix {
+  font-size: clamp(7px, 4.4cqi, 13px);
+  font-weight: 760;
+  letter-spacing: 0.34em;
+  background-image: linear-gradient(108deg, #d8ebff 0%, #ffffff 36%, #c6d7ea 72%, #dce6f2 100%);
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9));
+}
+
+.ct-lockup--the-avengers .ct-line--hero {
+  font-size: clamp(11.5px, 9.6cqi, 29px);
+  font-weight: 880;
+  letter-spacing: 0.07em;
+  line-height: 0.94;
+  white-space: nowrap;
+  background-image: linear-gradient(
+    112deg,
+    #ffffff 0%,
+    #96c8ff 20%,
+    #ffffff 42%,
+    #ccd9e9 70%,
+    #ecf2f8 100%
+  );
+  filter: drop-shadow(0 2px 9px rgba(0, 0, 0, 0.94));
+}
+
+.challenge-card:hover .ct-lockup--the-avengers .ct-line--hero {
+  filter: drop-shadow(0 2px 14px rgba(126, 182, 240, 0.48));
+}
+
+/* ============================================================================
+   6. CUSTOM UNIVERSE — Editorial Dual Register & Projector Sparkle
+   ============================================================================ */
+.ct-lockup--custom-universe .ct-line--script {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 540;
+  font-size: clamp(12px, 9.2cqi, 27px);
+  letter-spacing: 0.02em;
+  line-height: 0.92;
+  background-image: linear-gradient(
+    108deg,
+    #fffaf0 0%,
+    #ffdf9e 25%,
+    #fff7e6 50%,
+    #edd09a 78%,
+    #f9e2b8 100%
+  );
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.92));
+}
+
+.ct-lockup--custom-universe .ct-line--caps {
+  font-family: var(--sans);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: clamp(9.5px, 7.2cqi, 22px);
+  letter-spacing: 0.17em;
+  margin-top: 1px;
+  white-space: nowrap;
+  background-image: linear-gradient(
+    108deg,
+    #fff9e8 0%,
+    #f8c975 24%,
+    #ffefcb 48%,
+    #e5b368 76%,
+    #f5d5a1 100%
+  );
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.92));
+}
+
+.ct-sparkles {
+  position: absolute;
+  inset: -4px -8px;
+  pointer-events: none;
+}
+
+.ct-sparkles i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  opacity: 0;
+  transform: scale(0.4) rotate(0deg);
+  background: radial-gradient(circle, #fff8e2 20%, rgba(245, 213, 161, 0.8) 45%, transparent 72%);
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  transition: opacity var(--dur-hover) var(--ease-cinematic), transform 0.55s var(--ease-cinematic);
+}
+
+.ct-sparkles i:first-child {
+  top: 2px;
+  right: 8px;
+}
+
+.ct-sparkles i:last-child {
+  bottom: 4px;
+  left: -4px;
+  width: 5px;
+  height: 5px;
+}
+
+.challenge-card:hover .ct-sparkles i {
+  opacity: 0.92;
+  transform: scale(1.1) rotate(45deg);
+}
+
+/* ============================================================================
+   7. DEFAULT ADMIN-CREATED CHALLENGE THEME
+   ============================================================================ */
+.ct-lockup--default .ct-line--single {
+  font-size: clamp(13.5px, 9.6cqi, 28px);
+  font-weight: 620;
+  background-image: linear-gradient(
+    108deg,
+    #fff8ea 0%,
+    #f5cf90 26%,
+    #fcfaf6 50%,
+    #e2d5c1 78%,
+    #f4efe6 100%
+  );
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.9));
+}
+
+/* ============================================================================
+   Challenge Index (/challenges) Refinements & Mobile / Reduced Motion
+   ============================================================================ */
+.challenge-index .challenge-card > div {
+  padding: 0 18px 16px;
+}
+
+.challenge-index .challenge-card p:not(.ct-genre) {
+  font-size: clamp(11px, 4.1cqi, 14px);
+  margin-top: 6px;
+}
+
+@media (max-width: 760px) {
+  .challenge-card > div {
+    padding: 0 9px 8px;
+  }
+  .ct-ornament {
+    height: 5px;
+  }
+}
+
+@media (any-hover: none), (any-pointer: coarse) {
+  .challenge-card:active .ct-heading .ct-line {
+    background-position: 0% 50%;
+  }
+  .challenge-card:active .ct-ornament,
+  .challenge-card:active .ct-genre {
+    color: rgba(var(--card-accent), 0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .challenge-section .gold-line::after {
+    animation: none !important;
+  }
+  .ct-lockup,
+  .ct-heading .ct-line,
+  .ct-sparkles i {
+    transition: none !important;
+    transform: none !important;
+  }
+  .ct-heading .ct-line {
+    background-position: 65% 50%;
+  }
+}

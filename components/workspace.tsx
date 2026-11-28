@@ -1,14 +1,22 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, ClipboardCheck, FileUp, Film, LogOut, Save, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, Clapperboard, ClipboardCheck, FileUp, Film, LogOut, Save, X } from "lucide-react";
 import { type Project, type Workspace } from "@/lib/model";
 import { emptyProject, formatDate, imageUrl, lines, tags } from "@/lib/display";
 import { AdminDashboard } from "./admin";
 import { api, Tags } from "./public";
 import { useEvent } from "./shell";
+import {
+  AnimatedCheck,
+  AnimatedIcon,
+  AnimatedTabIndicator,
+  CinematicButton,
+  MagneticButton,
+  ReactiveSpotlight
+} from "./motion";
 
 export type Execute = <T = Record<string, never>>(action: string, data: unknown, confirmation?: string) => Promise<T | undefined>;
 
@@ -19,7 +27,10 @@ export function ImageInput({ label, ids, onChange, max = 1, thumbnail = false }:
   const [message, setMessage] = useState("");
   const [crop, setCrop] = useState(thumbnail);
   const [preview, setPreview] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
   const full = max > 1 && ids.length >= max;
+
   function send(file: File) {
     if (progress !== null || full) return;
     if (file.size > 8 * 1024 * 1024) { setMessage("Select a file smaller than 8 MB."); return; }
@@ -40,24 +51,39 @@ export function ImageInput({ label, ids, onChange, max = 1, thumbnail = false }:
     request.onloadend = () => { URL.revokeObjectURL(local); setPreview(""); setProgress(null); };
     request.send(form);
   }
+
   return <div className="image-field">
     <p><strong>{label}</strong></p>
     {!!ids.length && <div className="uploaded-images">{ids.map((id, index) => <div key={id}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={imageUrl(id)} alt={label + " " + (index + 1)}/><button type="button" className="icon-button" aria-label={"Remove " + label + " " + (index + 1)} onClick={() => onChange(ids.filter(item => item !== id))}><X size={15}/></button></div>)}</div>}
-    {!full && <label className="drop-area" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (e.dataTransfer.files[0]) send(e.dataTransfer.files[0]); }}>
+    {!full && <label
+      className="drop-area"
+      data-dragging={dragging ? "true" : undefined}
+      onDragEnter={e => { e.preventDefault(); dragDepth.current += 1; setDragging(true); }}
+      onDragOver={e => e.preventDefault()}
+      onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (dragDepth.current === 0) setDragging(false); }}
+      onDrop={e => { e.preventDefault(); dragDepth.current = 0; setDragging(false); if (e.dataTransfer.files[0]) send(e.dataTransfer.files[0]); }}
+    >
       {preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="Upload preview"/> : <FileUp size={22}/>}
-      <span>{max === 1 && ids.length ? "Replace screenshot" : "Choose or drop an image"}</span><small>JPEG, PNG, WebP or AVIF · up to 8 MB</small>
+      <span>{dragging ? "Release to frame this shot" : max === 1 && ids.length ? "Replace screenshot" : "Choose or drop an image"}</span>
+      <small>JPEG, PNG, WebP or AVIF · up to 8 MB</small>
       <input type="file" aria-label={label} accept="image/jpeg,image/png,image/webp,image/avif" disabled={progress !== null} onChange={e => { if (e.target.files?.[0]) send(e.target.files[0]); e.target.value = ""; }}/>
     </label>}
     {thumbnail && <label className="check form-note"><input type="checkbox" checked={crop} onChange={e => setCrop(e.target.checked)}/>Centre crop to 16:9</label>}
-    {progress !== null && <progress max={100} value={progress} aria-label="Upload progress"/>}
-    {message && <p className="error" role="alert">{message}</p>}
+    {progress !== null && <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+      <progress max={100} value={progress} aria-label="Upload progress" style={{ flex: 1 }}/>
+      <small className="form-note">{progress}%</small>
+    </div>}
+    {message && <p className="error" role="alert"><CircleAlert size={16}/> {message}</p>}
   </div>;
 }
 
 export function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
-  return <section className="workspace-panel panel"><header><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</header>{children}</section>;
+  return <ReactiveSpotlight as="section" intensity="subtle" border={["cursor"]} className="workspace-panel panel">
+    <header><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</header>
+    {children}
+  </ReactiveSpotlight>;
 }
 
 export function TeamFields({ team, limits }: { team?: Workspace["team"]; limits?: [number, number] }) {
@@ -80,7 +106,7 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
   });
   const [step, setStep] = useState(0);
   const [technologyText, setTechnologyText] = useState(project.technologies.join(", "));
-  const [receipt, setReceipt] = useState<{ id: string; submittedAt: string } | null>(null);
+  const [receipt, setReceipt] = useState<{ id: string; submittedAt: string; title: string } | null>(null);
   const event = useEvent();
   const editable = !!view.editable && (event.open || (!!view.team?.exceptionUntil && view.team.exceptionUntil > event.now && !event.galleryOpen));
   const challenge = view.challenges.find(item => item.slug === project.challenge);
@@ -90,14 +116,16 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
     const result = await execute<{ id: string; submittedAt: string | null }>("submission", {
       project: { ...project, technologies: tags(technologyText) }, final, updatedAt: view.entry?.updatedAt ?? null
     }, final ? "Final project submitted." : "Draft saved.");
-    if (final && result?.submittedAt) setReceipt({ id: result.id, submittedAt: result.submittedAt });
+    if (final && result?.submittedAt) setReceipt({ id: result.id, submittedAt: result.submittedAt, title: project.title });
   }
   return <Section title="Project submission" subtitle={savedFinal ? "A final version is on file. Saved drafts stay separate until you submit a new revision." : "Save your progress at any step. Only a final submission enters the competition."}>
     {!editable && <p className="form-note"><CircleAlert size={17}/> This submission is read-only.</p>}
-    <div className="workspace-steps" aria-label="Submission steps">{["Project information", "Links & assets", "Preview & submit"].map((label, index) =>
-      <button type="button" key={label} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}><span>{index + 1}</span>{label}</button>)}</div>
+    <AnimatedTabIndicator className="workspace-steps" aria-label="Submission steps" activeKey={step}>
+      {["Project information", "Links & assets", "Preview & submit"].map((label, index) =>
+        <button type="button" key={label} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}><span>{index + 1}</span>{label}</button>)}
+    </AnimatedTabIndicator>
     <form className="form-stack" onSubmit={e => { e.preventDefault(); if (step < 2) setStep(step + 1); }}>
-      {step === 0 && <fieldset disabled={!editable || busy} className="form-stack">
+      {step === 0 && <fieldset key="step-0" disabled={!editable || busy} className="form-stack cin-step-pane">
         <label>Team name<input readOnly value={view.team?.name}/></label>
         <label>Project title<input maxLength={100} value={project.title} onChange={e => update("title", e.target.value)}/></label>
         <label>Selected challenge<select value={project.challenge} onChange={e => update("challenge", e.target.value)}>
@@ -107,7 +135,7 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
         <label>Fictional scenario<textarea rows={4} maxLength={2500} value={project.scenario} onChange={e => update("scenario", e.target.value)}/></label>
         <label>Project description<textarea rows={5} maxLength={4500} value={project.description} onChange={e => update("description", e.target.value)}/></label>
       </fieldset>}
-      {step === 1 && <fieldset disabled={!editable || busy} className="form-stack">
+      {step === 1 && <fieldset key="step-1" disabled={!editable || busy} className="form-stack cin-step-pane">
         <label>Live website URL<input type="url" value={project.live} onChange={e => update("live", e.target.value)} placeholder="https://"/></label>
         <label>Source repository URL {event.requireRepo ? <small>Required for final submission</small> : <small>Optional · public if provided</small>}<input type="url" value={project.repo} onChange={e => update("repo", e.target.value)}/></label>
         <label>Git commit hash <small>Optional</small><input maxLength={64} value={project.commit} onChange={e => update("commit", e.target.value)}/></label>
@@ -117,7 +145,7 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
         <label>Demo video URL <small>Optional · public if provided</small><input type="url" value={project.video} onChange={e => update("video", e.target.value)}/></label>
         <label>Judge-only access instructions <small>Optional · visible to assigned judges and administrators</small><textarea rows={4} maxLength={2000} value={project.demo} onChange={e => update("demo", e.target.value)}/></label>
       </fieldset>}
-      {step === 2 && <div className="form-stack">
+      {step === 2 && <div key="step-2" className="form-stack cin-step-pane">
         <div className="submission-preview panel">
           {project.thumbnail && /* eslint-disable-next-line @next/next/no-img-element */ <img src={imageUrl(project.thumbnail)} alt="Project thumbnail preview"/>}
           <div><p className="eyebrow">{challenge?.custom ? project.customUniverse : challenge?.name}</p><h3>{project.title || "Project title"}</h3><p>{view.team?.name}</p>
@@ -131,17 +159,20 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
         <label className="check"><input type="checkbox" disabled={!editable || busy} checked={project.agreed} onChange={e => update("agreed", e.target.checked)}/><span>I have read and agree to the <Link href="/rules" className="text-link" target="_blank" rel="noopener">competition rules</Link>.</span></label>
       </div>}
       <div className="button-row">
-        {step > 0 && <button type="button" className="button secondary" onClick={() => setStep(step - 1)}><ArrowLeft size={15}/> Back</button>}
-        {step < 2 && <button className="button secondary">Continue <ArrowRight size={15}/></button>}
-        {editable && <><button type="button" className="button secondary" disabled={busy} onClick={() => void save(false)}><Save size={16}/>Save Draft</button>
-        {step === 2 && <button type="button" className="button gold" disabled={busy || !project.agreed} onClick={() => void save(true)}><ClipboardCheck size={17}/> Submit Final Project</button>}</>}
+        {step > 0 && <CinematicButton type="button" variant="secondary" onClick={() => setStep(step - 1)}><AnimatedIcon motion="left"><ArrowLeft size={15}/></AnimatedIcon> Back</CinematicButton>}
+        {step < 2 && <CinematicButton variant="secondary">Continue <AnimatedIcon motion="right"><ArrowRight size={15}/></AnimatedIcon></CinematicButton>}
+        {editable && <><CinematicButton type="button" variant="secondary" disabled={busy} onClick={() => void save(false)}><Save size={16}/>Save Draft</CinematicButton>
+        {step === 2 && <MagneticButton type="button" variant="gold" disabled={busy || !project.agreed} loading={busy} onClick={() => void save(true)}><ClipboardCheck size={17}/> Submit Final Project</MagneticButton>}</>}
       </div>
     </form>
-    {(receipt || view.entry?.submittedAt) && <div className="receipt panel">
-      <h3><Check size={19}/> Submission confirmation</h3>
+    {(receipt || view.entry?.submittedAt) && <div className={receipt ? "receipt panel receipt--premiere" : "receipt panel"}>
+      <div className="receipt-slate"><Clapperboard size={13}/> Official Premiere Entry</div>
+      <h3><AnimatedCheck size={19} animate={!!receipt}/> Submission confirmation</h3>
+      {(receipt?.title || view.entry?.finalData?.title) && <p>Project <strong>{receipt?.title || view.entry?.finalData?.title}</strong></p>}
       <p>Team <strong>{view.team?.name}</strong></p><p>Submission ID <code>{receipt?.id ?? view.entry?.id}</code></p>
       <p>Submitted <time>{formatDate((receipt?.submittedAt ?? view.entry?.submittedAt)!, event.timezone)}</time></p>
-      <button className="button outlined" onClick={() => window.print()}>Print receipt</button>
+      <p className="form-note">Next steps: You may submit updated revisions before the deadline, or preview the showcase once The Premiere opens.</p>
+      <CinematicButton variant="outlined" type="button" onClick={() => window.print()}>Print receipt</CinematicButton>
       {!!view.revisions?.length && <details><summary>Revision history</summary><ul>{view.revisions.map(item => <li key={item.version}>Revision {item.version} · {formatDate(item.date, event.timezone)}</li>)}</ul></details>}
     </div>}
   </Section>;
@@ -155,7 +186,7 @@ function TeamDashboard({ view, section, chosen, execute, busy }: { view: Workspa
     <form className="form-stack" onSubmit={e => { e.preventDefault(); void execute("team", teamFields(new FormData(e.currentTarget)), "Team information updated."); }}>
       <fieldset className="form-stack" disabled={busy || !view.editable}><TeamFields team={team} limits={[view.event.minTeam, view.event.maxTeam]}/></fieldset>
       <p className="form-note">Team ID <code>{team.id}</code> · {view.actor.email}</p>
-      {view.editable && <button className="button gold" disabled={busy}>Save Team</button>}
+      {view.editable && <MagneticButton variant="gold" loading={busy} loadingLabel="Saving…">Save Team</MagneticButton>}
     </form>
   </Section>;
   const challenge = view.challenges.find(item => item.slug === team.selected);
@@ -169,22 +200,35 @@ function TeamDashboard({ view, section, chosen, execute, busy }: { view: Workspa
         void execute("choose", { challenge: field(new FormData(e.currentTarget), "challenge") }, "Team challenge set.");
       }}><label>Choose a team challenge<select name="challenge" defaultValue={team.selected ?? ""} required>
         <option value="">Select a universe</option>{view.challenges.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
-      </select></label><button className="button secondary" disabled={busy}>Set Team Challenge</button></form>}
-      <div className="button-row"><Link href="/workspace?section=submission" className="button gold">{entry ? "Open Submission" : "Start Submission"}<ArrowRight size={16}/></Link><Link href="/challenges" className="text-link">Explore challenges</Link></div>
+      </select></label><CinematicButton variant="secondary" disabled={busy}>Set Team Challenge</CinematicButton></form>}
+      <div className="button-row"><MagneticButton variant="gold" href="/workspace?section=submission">{entry ? "Open Submission" : "Start Submission"}<AnimatedIcon motion="right"><ArrowRight size={16}/></AnimatedIcon></MagneticButton><Link href="/challenges" className="text-link">Explore challenges</Link></div>
     </Section>
     <Section title="Competition updates">
       {view.event.announcements.length ? <ul className="clean-list">{view.event.announcements.map(item => <li key={item.title + item.date}><strong>{item.title}</strong><p>{item.message}</p></li>)}</ul> : <p className="form-note">No announcements yet.</p>}
-      <p><Link href="/rules" className="text-link">Review competition rules <ArrowRight size={15}/></Link></p>
+      <p><Link href="/rules" className="text-link">Review competition rules <AnimatedIcon motion="right"><ArrowRight size={15}/></AnimatedIcon></Link></p>
     </Section>
   </div>;
 }
 
 function JudgeDashboard({ view, execute, busy }: { view: Workspace; execute: Execute; busy: boolean }) {
+  const [filter, setFilter] = useState<"all" | "pending" | "final">("all");
   const assignments = view.assignments ?? [];
+  const filtered = assignments.filter(item =>
+    filter === "all" ? true : filter === "final" ? !!item.evaluation?.final : !item.evaluation?.final
+  );
+
   return <Section title="Assigned projects" subtitle={`${assignments.filter(item => item.evaluation?.final).length} of ${assignments.length} evaluations submitted.`}>
     {!view.editable && <p className="form-note">Evaluations can be edited during the judging window.</p>}
+    {assignments.length > 0 && (
+      <AnimatedTabIndicator className="cin-filter-pills" role="tablist" aria-label="Evaluation status filters" activeKey={filter}>
+        <button type="button" role="tab" aria-selected={filter === "all"} onClick={() => setFilter("all")}>All Assigned ({assignments.length})</button>
+        <button type="button" role="tab" aria-selected={filter === "pending"} onClick={() => setFilter("pending")}>Pending / Draft</button>
+        <button type="button" role="tab" aria-selected={filter === "final"} onClick={() => setFilter("final")}>Finalized</button>
+      </AnimatedTabIndicator>
+    )}
     {!assignments.length && <p className="form-note">No projects assigned yet.</p>}
-    {assignments.map(({ entry, team, evaluation }) => {
+    {assignments.length > 0 && !filtered.length && <p className="form-note">No assignments in this status filter.</p>}
+    {filtered.map(({ entry, team, evaluation }) => {
       const project = entry.finalData!;
       return <details key={entry.id} className="workspace-record">
         <summary><strong>{project.title}</strong> · {team} <span>{evaluation?.final ? "Final" : evaluation ? "Draft" : "Pending"}</span></summary>
@@ -192,7 +236,7 @@ function JudgeDashboard({ view, execute, busy }: { view: Workspace; execute: Exe
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="project-hero" src={imageUrl(project.thumbnail)} alt={project.title + " website screenshot"}/>
           <p>{project.description}</p>{project.scenario && <p>{project.scenario}</p>}<Tags values={project.technologies}/>
-          <div className="button-row"><a className="button secondary" href={project.live} target="_blank" rel="noopener noreferrer">Launch Website</a>
+          <div className="button-row"><CinematicButton variant="secondary" href={project.live} target="_blank" rel="noopener noreferrer">Launch Website</CinematicButton>
             {project.repo && <a className="text-link" href={project.repo} target="_blank" rel="noopener noreferrer">Source repository</a>}
             {project.video && <a className="text-link" href={project.video} target="_blank" rel="noopener noreferrer">Demo video</a>}
             {project.commit && <code>{project.commit}</code>}</div>
@@ -210,7 +254,7 @@ function JudgeDashboard({ view, execute, busy }: { view: Workspace; execute: Exe
             <fieldset disabled={busy || !view.editable || evaluation?.final} className="form-stack">
               <div className="score-grid">{view.criteria?.map(criterion => <label key={criterion.key}>{criterion.label} (out of {criterion.max})<input name={criterion.key} type="number" min={0} max={criterion.max} defaultValue={evaluation?.scores[criterion.key]}/></label>)}</div>
               <label>Private feedback<textarea name="feedback" maxLength={4500} rows={4} defaultValue={evaluation?.feedback}/></label>
-              <div className="button-row"><button className="button secondary" value="draft">Save Evaluation Draft</button><button className="button gold" value="final">Submit Evaluation</button></div>
+              <div className="button-row"><CinematicButton variant="secondary" value="draft">Save Evaluation Draft</CinematicButton><MagneticButton variant="gold" value="final">Submit Evaluation</MagneticButton></div>
             </fieldset>
           </form>
         </div>
@@ -247,12 +291,12 @@ export function WorkspaceView({ initial, section, chosen }: { initial: Workspace
   const title = view.actor.role === "admin" ? "Competition Control" : view.actor.role === "judge" ? "Judging Room" : "Team Dashboard";
   return <div className="workspace">
     <header className="page-heading workspace-heading"><div><p className="eyebrow"><Film size={14}/> FRAME Workspace</p><h1>{title}.</h1><p>{view.event.phase}</p></div>
-      <button className="button secondary" disabled={busy} onClick={() => void execute("logout", {})}>Sign Out <LogOut size={15}/></button>
+      <CinematicButton variant="secondary" disabled={busy} onClick={() => void execute("logout", {})}>Sign Out <LogOut size={15}/></CinematicButton>
     </header>
-    <nav className="workspace-tabs" aria-label="Workspace sections">
+    <AnimatedTabIndicator as="nav" className="workspace-tabs" aria-label="Workspace sections" activeKey={effectiveSection}>
       {tabs[view.actor.role].map(([key, label]) => <Link key={key} href={"/workspace?section=" + key} aria-current={effectiveSection === key ? "page" : undefined} onClick={() => setNotice(null)}>{label}</Link>)}
-    </nav>
-    {notice && <p className={notice.ok ? "success" : "error"} role={notice.ok ? "status" : "alert"}>{notice.text}</p>}
+    </AnimatedTabIndicator>
+    {notice && <p className={notice.ok ? "success" : "error"} role={notice.ok ? "status" : "alert"}>{notice.ok ? <AnimatedCheck size={16}/> : <CircleAlert size={16}/>}{notice.text}</p>}
     {view.actor.role === "team" && <TeamDashboard key={effectiveSection + chosen} view={view} section={effectiveSection} chosen={chosen} execute={execute} busy={busy}/>}
     {view.actor.role === "judge" && <JudgeDashboard view={view} execute={execute} busy={busy}/>}
     {view.actor.role === "admin" && <AdminDashboard key={effectiveSection} view={view} section={effectiveSection} execute={execute} busy={busy}/>}

@@ -1,0 +1,1825 @@
+/* ============================================================================
+   FRAME — Immersive Multiverse Portal & Director's Cut Challenge Experience
+   ============================================================================ */
+
+.mv-section {
+  --mv-accent: #ecc276;
+  --mv-accent-rgb: 236, 194, 118;
+  --mv-secondary: #d49448;
+  --mv-secondary-rgb: 212, 148, 72;
+  --mv-ambient: rgba(218, 158, 74, 0.16);
+  --mv-glow: rgba(245, 200, 120, 0.58);
+  --mv-px: 0;
+  --mv-py: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: clamp(515px, 39.5vw, 650px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(20px, 2vw, 32px) var(--gutter) clamp(14px, 1.35vw, 22px);
+  border-top: 1px solid rgba(255, 222, 168, 0.12);
+  border-bottom: 1px solid rgba(214, 215, 223, 0.24);
+  background: #0b1017;
+}
+
+.mv-section--empty {
+  min-height: auto;
+  padding-block: clamp(28px, 3vw, 48px);
+}
+
+.mv-empty-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 12px;
+}
+
+/* ============================================================================
+   1. Full-Bleed Atmospheric Universe Environment
+   ============================================================================ */
+.mv-env-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mv-env-img {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  object-position: 62% center;
+  opacity: 0.62;
+  filter: saturate(0.95) brightness(0.74);
+  transform: translate3d(calc(var(--mv-px) * -10px), calc(var(--mv-py) * -7px), 0);
+  transition: transform 200ms ease-out;
+}
+
+.mv-env-img--incoming {
+  z-index: 1;
+  animation: mv-env-crossfade-in 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mv-env-img--outgoing {
+  z-index: 0;
+  animation: mv-env-crossfade-out 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mv-env-crossfade-in {
+  from {
+    opacity: 0;
+    scale: 1.035;
+  }
+  to {
+    opacity: 0.62;
+    scale: 1;
+  }
+}
+
+@keyframes mv-env-crossfade-out {
+  from {
+    opacity: 0.62;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+
+.mv-env-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(10, 14, 20, 0.96) 0%,
+      rgba(10, 14, 20, 0.88) 28%,
+      rgba(10, 14, 20, 0.42) 50%,
+      rgba(10, 14, 20, 0.24) 68%,
+      rgba(9, 13, 19, 0.72) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 14, 20, 0.78) 0%,
+      rgba(10, 14, 20, 0.12) 22%,
+      rgba(10, 14, 20, 0.08) 64%,
+      rgba(12, 16, 23, 0.94) 94%,
+      #10151d 100%
+    );
+}
+
+.mv-ambient-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 44% 58% at 62% 44%,
+      rgba(var(--mv-accent-rgb), 0.2),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 30% 44% at 18% 54%,
+      rgba(var(--mv-secondary-rgb), 0.08),
+      transparent 76%
+    );
+  transition: background 480ms var(--ease-cinematic);
+}
+
+/* ============================================================================
+   2. Upper Two-Region Stage Grid (Left Story + Centre-Right Portal)
+   ============================================================================ */
+.mv-stage-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(275px, 33%) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 2vw, 34px);
+  flex: 1 1 auto;
+  padding-bottom: clamp(10px, 1vw, 18px);
+}
+
+/* Left Region — Challenge Information */
+.mv-info {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 410px;
+}
+
+.mv-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 248px;
+}
+
+.mv-eyebrow-row .eyebrow {
+  white-space: nowrap;
+  color: #ebd09d;
+  font-size: clamp(9.5px, 0.72vw, 11.5px);
+  letter-spacing: 0.29em;
+}
+
+.mv-eyebrow-rule {
+  position: relative;
+  flex: 1 1 auto;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 224, 158, 0.92),
+    rgba(var(--mv-accent-rgb), 0.5) 68%,
+    transparent
+  );
+  box-shadow: 0 0 10px rgba(242, 188, 96, 0.42);
+}
+
+.mv-heading {
+  margin: 7px 0 0;
+  font-size: clamp(27px, 2.35vw, 43px);
+  font-weight: 560;
+  letter-spacing: -0.032em;
+  line-height: 1.05;
+  color: #f7f4ef;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+}
+
+.mv-heading-accent {
+  font-style: italic;
+  font-weight: 560;
+  background: linear-gradient(125deg, #fff5dc 0%, #f5d393 48%, #d79543 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(238, 180, 92, 0.24));
+}
+
+.mv-intro {
+  margin: 8px 0 0;
+  color: rgba(226, 222, 214, 0.86);
+  font-size: clamp(11px, 0.84vw, 13.5px);
+  line-height: 1.38;
+  max-width: 345px;
+}
+
+/* Active Universe Story Block */
+.mv-active-story {
+  margin-top: clamp(18px, 1.9vw, 30px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  animation: mv-story-enter 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mv-story-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.mv-scene-tag {
+  margin: 0 0 6px;
+  font-family: var(--sans);
+  font-size: clamp(9.5px, 0.72vw, 11.5px);
+  font-weight: 600;
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+  color: rgba(235, 226, 210, 0.84);
+}
+
+.mv-scene-sep {
+  opacity: 0.55;
+  margin-inline: 2px;
+}
+
+.mv-scene-genre {
+  color: rgba(var(--mv-accent-rgb), 0.98);
+  text-shadow: 0 0 10px rgba(var(--mv-accent-rgb), 0.32);
+}
+
+/* Override ChallengeTitle container-query sizes for Hero Stage Scale */
+.mv-hero-title {
+  width: 100%;
+  margin: 2px 0 8px;
+}
+
+.mv-hero-title .ct-genre {
+  display: none;
+}
+
+.mv-hero-title .ct-lockup {
+  transform: none;
+}
+
+.mv-hero-title .ct-ornament {
+  width: min(100%, 240px);
+  height: 10px;
+  margin-top: 6px;
+  color: rgba(var(--mv-accent-rgb), 0.88);
+  filter: drop-shadow(0 0 8px rgba(var(--mv-accent-rgb), 0.35));
+}
+
+/* Sherlock Hero Lockup matching reference filigree ornament */
+.mv-hero-title[data-theme="sherlock-holmes"] .ct-lockup {
+  align-items: center;
+  width: fit-content;
+}
+
+.mv-hero-title[data-theme="sherlock-holmes"] .ct-title-stage {
+  position: relative;
+  text-align: center;
+  padding-inline: 28px;
+}
+
+.mv-hero-title[data-theme="sherlock-holmes"] .ct-title-stage::before,
+.mv-hero-title[data-theme="sherlock-holmes"] .ct-title-stage::after {
+  content: "";
+  position: absolute;
+  top: 22%;
+  width: clamp(18px, 1.8vw, 32px);
+  height: 1px;
+  pointer-events: none;
+}
+
+.mv-hero-title[data-theme="sherlock-holmes"] .ct-title-stage::before {
+  left: 0;
+  background: linear-gradient(90deg, transparent, rgba(242, 206, 134, 0.88));
+}
+
+.mv-hero-title[data-theme="sherlock-holmes"] .ct-title-stage::after {
+  right: 0;
+  background: linear-gradient(270deg, transparent, rgba(242, 206, 134, 0.88));
+}
+
+.mv-hero-title[data-theme="sherlock-holmes"] .ct-line--top {
+  font-size: clamp(16px, 1.38vw, 24px);
+  letter-spacing: 0.2em;
+  font-weight: 540;
+}
+
+.mv-hero-title[data-theme="sherlock-holmes"] .ct-line--main {
+  font-size: clamp(27px, 2.35vw, 41px);
+  letter-spacing: 0.14em;
+  line-height: 0.94;
+}
+
+.mv-hero-title[data-theme="john-wick"] .ct-line--kicker {
+  font-size: clamp(13px, 1.05vw, 18px);
+  letter-spacing: 0.36em;
+}
+
+.mv-hero-title[data-theme="john-wick"] .ct-line--blade {
+  font-size: clamp(32px, 2.95vw, 52px);
+}
+
+.mv-hero-title[data-theme="interstellar"] .ct-line--single {
+  font-size: clamp(19px, 1.8vw, 31px);
+  letter-spacing: 0.22em;
+}
+
+.mv-hero-title[data-theme="inception"] .ct-line--single {
+  font-size: clamp(23px, 2.15vw, 38px);
+  letter-spacing: 0.15em;
+}
+
+.mv-hero-title[data-theme="the-avengers"] .ct-line--prefix {
+  font-size: clamp(12px, 0.95vw, 16px);
+}
+
+.mv-hero-title[data-theme="the-avengers"] .ct-line--hero {
+  font-size: clamp(25px, 2.2vw, 39px);
+}
+
+.mv-hero-title[data-theme="custom-universe"] .ct-line--script {
+  font-size: clamp(25px, 2.2vw, 38px);
+}
+
+.mv-hero-title[data-theme="custom-universe"] .ct-line--caps {
+  font-size: clamp(19px, 1.7vw, 29px);
+}
+
+.mv-hero-title[data-theme="default"] .ct-line--single {
+  font-size: clamp(24px, 2.15vw, 38px);
+}
+
+.mv-summary {
+  margin: 4px 0 0;
+  color: rgba(235, 232, 226, 0.88);
+  font-size: clamp(11.5px, 0.88vw, 14px);
+  line-height: 1.46;
+  max-width: 345px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+.mv-cta-wrap {
+  margin-top: clamp(14px, 1.45vw, 22px);
+}
+
+.mv-enter-btn {
+  border-radius: 999px;
+  min-height: 41px;
+  padding-inline: 20px 18px;
+  font-size: clamp(12px, 0.84vw, 13.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 225, 0.85),
+    0 10px 24px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(242, 184, 92, 0.28);
+}
+
+/* ============================================================================
+   3. Centre-Right Dimensional Portal & 2.5D Story Artifacts
+   ============================================================================ */
+.mv-portal-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(325px, 28vw, 465px);
+  width: 100%;
+}
+
+.mv-portal-rig {
+  position: relative;
+  width: clamp(305px, 27.5vw, 445px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 3;
+  transition: transform 380ms var(--ease-cinematic);
+}
+
+.mv-section[data-phase="crossfade"] .mv-portal-rig {
+  animation: mv-portal-morph 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mv-portal-morph {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.mv-portal-bloom {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 44%,
+    rgba(var(--mv-accent-rgb), 0.32) 55%,
+    rgba(var(--mv-secondary-rgb), 0.14) 68%,
+    transparent 78%
+  );
+  filter: blur(12px);
+  pointer-events: none;
+  transition: transform 420ms var(--ease-cinematic), opacity 380ms ease, background 520ms var(--ease-cinematic);
+}
+
+.mv-portal-rig:hover .mv-portal-bloom {
+  transform: scale(1.045);
+}
+
+.mv-portal-interior {
+  position: relative;
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0a0f15;
+  box-shadow:
+    inset 0 0 38px rgba(0, 0, 0, 0.85),
+    0 0 28px rgba(var(--mv-accent-rgb), 0.25);
+  transition: box-shadow 480ms var(--ease-cinematic);
+}
+
+.mv-portal-crossfade-out {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  animation: mv-iris-dissolve-out 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mv-portal-env-underlay {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  opacity: 0.42;
+  filter: blur(1px) brightness(0.8);
+}
+
+.mv-portal-interior-env {
+  position: absolute;
+  inset: -6%;
+  z-index: 0;
+  opacity: 0.42;
+  filter: blur(1px) brightness(0.8);
+  transition: opacity 480ms ease;
+}
+
+.mv-portal-interior-env img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% center;
+}
+
+.mv-portal-art {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  transform: translate3d(calc(var(--mv-px) * 7px), calc(var(--mv-py) * 5px), 0) scale(1.06);
+  transition: transform 420ms var(--ease-cinematic), filter 380ms ease;
+}
+
+.mv-portal-art--incoming {
+  animation: mv-iris-bloom-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mv-portal-art--outgoing {
+  position: absolute;
+  inset: 0;
+}
+
+@keyframes mv-iris-bloom-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes mv-iris-dissolve-out {
+  from {
+    opacity: 1;
+    scale: 1;
+    filter: blur(0px);
+  }
+  to {
+    opacity: 0;
+    scale: 1.08;
+    filter: blur(4px);
+  }
+}
+
+.mv-portal-rig:hover .mv-portal-art {
+  transform: translate3d(calc(var(--mv-px) * 7px), calc(var(--mv-py) * 5px), 0) scale(1.1);
+  filter: brightness(1.08) contrast(1.04);
+}
+
+/* Autonomous subtle universe-specific interior atmosphere */
+.mv-interior-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+.mv-interior-fx--fog-mystery {
+  background:
+    radial-gradient(circle at 26% 74%, rgba(255, 198, 96, 0.24), transparent 36%),
+    radial-gradient(ellipse 90% 42% at 50% 94%, rgba(16, 22, 30, 0.72), transparent 72%);
+  animation: mv-fx-fog 9s ease-in-out infinite alternate;
+}
+
+.mv-interior-fx--rain-noir {
+  background:
+    repeating-linear-gradient(
+      -74deg,
+      transparent 0 18px,
+      rgba(240, 88, 98, 0.08) 18px 19.5px,
+      transparent 19.5px 40px
+    ),
+    radial-gradient(circle at 24% 30%, rgba(230, 62, 74, 0.2), transparent 55%);
+  animation: mv-fx-rain 1.8s linear infinite;
+}
+
+.mv-interior-fx--orbital-cosmos {
+  background:
+    radial-gradient(circle at 68% 28%, rgba(188, 228, 255, 0.24), transparent 44%),
+    conic-gradient(from 0deg at 50% 50%, transparent 0 260deg, rgba(160, 214, 255, 0.14) 300deg, transparent 360deg);
+  animation: mv-fx-spin 18s linear infinite;
+}
+
+.mv-interior-fx--paradox-shift {
+  background:
+    linear-gradient(125deg, rgba(148, 192, 236, 0.16), transparent 48%, rgba(200, 70, 78, 0.12));
+  animation: mv-fx-fold 7s ease-in-out infinite alternate;
+}
+
+.mv-interior-fx--tech-pulse {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 45%, rgba(111, 182, 255, 0.22) 72%, transparent 82%);
+  animation: mv-fx-pulse 4.4s ease-in-out infinite;
+}
+
+.mv-interior-fx--script-float {
+  background:
+    conic-gradient(from 215deg at 12% 18%, rgba(255, 222, 158, 0.22), transparent 45deg, transparent 360deg),
+    radial-gradient(circle at 75% 75%, rgba(245, 200, 128, 0.18), transparent 50%);
+  animation: mv-fx-fog 8s ease-in-out infinite alternate;
+}
+
+@keyframes mv-fx-fog {
+  from { opacity: 0.72; transform: translate3d(-4px, 0, 0) scale(1); }
+  to { opacity: 1; transform: translate3d(5px, -3px, 0) scale(1.03); }
+}
+
+@keyframes mv-fx-rain {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: -32px 64px, 0 0; }
+}
+
+@keyframes mv-fx-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes mv-fx-fold {
+  from { opacity: 0.55; transform: scale(1) rotate(-2deg); }
+  to { opacity: 0.95; transform: scale(1.03) rotate(2deg); }
+}
+
+@keyframes mv-fx-pulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+.mv-portal-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: inset 0 0 28px rgba(8, 12, 18, 0.72);
+  background: radial-gradient(
+    ellipse 86% 42% at 50% 98%,
+    rgba(10, 14, 20, 0.65) 0%,
+    transparent 62%
+  );
+}
+
+.mv-portal-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.mv-portal-rim {
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  z-index: 5;
+  pointer-events: none;
+  border: 1.5px solid rgba(255, 244, 218, 0.72);
+  box-shadow:
+    0 0 18px rgba(var(--mv-accent-rgb), 0.7),
+    0 0 42px rgba(var(--mv-accent-rgb), 0.34),
+    inset 0 0 14px rgba(var(--mv-accent-rgb), 0.45);
+  transition: box-shadow 480ms var(--ease-cinematic), border-color 480ms ease;
+}
+
+.mv-portal-rig:hover .mv-portal-rim {
+  border-color: rgba(255, 250, 238, 0.96);
+  box-shadow:
+    0 0 24px rgba(var(--mv-accent-rgb), 0.92),
+    0 0 56px rgba(var(--mv-accent-rgb), 0.5),
+    inset 0 0 18px rgba(var(--mv-accent-rgb), 0.6);
+}
+
+/* 2.5D Transparent Perimeter Story Artifacts */
+.mv-props-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.mv-props-layer--outgoing {
+  z-index: 5;
+  animation: mv-props-fade-out 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mv-props-layer--outgoing .mv-prop {
+  animation: none;
+}
+
+.mv-prop {
+  position: absolute;
+  transform: translate3d(
+    calc(var(--mv-px) * var(--prop-depth, 20) * 1px),
+    calc(var(--mv-py) * var(--prop-depth, 20) * 0.65px),
+    0
+  );
+  transition: transform 220ms ease-out;
+  animation: mv-prop-enter 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mv-prop:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.mv-prop:nth-child(3) {
+  animation-delay: 110ms;
+}
+
+.mv-prop img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.78));
+}
+
+@keyframes mv-props-fade-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes mv-prop-enter {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* Sherlock Holmes Perimeter Props matching reference placement */
+.mv-prop--sherlock-paper {
+  left: clamp(6%, 11%, 15%);
+  top: 41%;
+  width: clamp(92px, 8.2vw, 134px);
+}
+.mv-prop--sherlock-paper img {
+  transform: rotate(-10deg);
+}
+
+.mv-prop--sherlock-map {
+  right: clamp(2%, 5.5%, 9%);
+  top: 25%;
+  width: clamp(132px, 12vw, 192px);
+}
+.mv-prop--sherlock-map img {
+  transform: rotate(9deg);
+  filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.85)) brightness(0.92);
+}
+
+.mv-prop--sherlock-glass {
+  right: clamp(3%, 6.5%, 10%);
+  top: 48%;
+  width: clamp(98px, 8.8vw, 142px);
+  z-index: 2;
+}
+.mv-prop--sherlock-glass img {
+  transform: rotate(-18deg);
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 12px rgba(242, 198, 120, 0.22));
+}
+
+/* John Wick Perimeter Props */
+.mv-prop--wick-dossier {
+  left: clamp(7%, 12%, 17%);
+  top: 43%;
+  width: clamp(98px, 8.6vw, 140px);
+}
+.mv-prop--wick-dossier img {
+  transform: rotate(-12deg);
+}
+
+.mv-prop--wick-coin {
+  right: clamp(5%, 9%, 13%);
+  top: 46%;
+  width: clamp(74px, 6.8vw, 108px);
+}
+.mv-prop--wick-coin img {
+  transform: rotate(10deg);
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.86)) drop-shadow(0 0 14px rgba(230, 62, 74, 0.28));
+}
+
+/* Interstellar Perimeter Prop */
+.mv-prop--interstellar-planet {
+  right: clamp(4%, 8%, 12%);
+  top: 28%;
+  width: clamp(134px, 12.2vw, 196px);
+}
+.mv-prop--interstellar-planet img {
+  opacity: 0.9;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 18px rgba(156, 214, 255, 0.34));
+}
+
+/* Inception Perimeter Props */
+.mv-prop--inception-totem {
+  left: clamp(8%, 13%, 18%);
+  top: 46%;
+  width: clamp(72px, 6.2vw, 98px);
+}
+.mv-prop--inception-totem img {
+  transform: rotate(-7deg);
+}
+
+.mv-prop--inception-shards {
+  right: clamp(4%, 8.5%, 13%);
+  top: 26%;
+  width: clamp(122px, 11vw, 174px);
+}
+.mv-prop--inception-shards img {
+  transform: rotate(6deg);
+}
+
+/* The Avengers Perimeter Props */
+.mv-prop--avengers-wing {
+  left: clamp(7%, 12%, 17%);
+  top: 39%;
+  width: clamp(94px, 8.2vw, 132px);
+}
+.mv-prop--avengers-wing img {
+  transform: rotate(-8deg);
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.84)) drop-shadow(0 0 14px rgba(111, 182, 255, 0.28));
+}
+
+.mv-prop--avengers-hex {
+  right: clamp(4%, 9%, 13%);
+  top: 34%;
+  width: clamp(90px, 8vw, 126px);
+}
+.mv-prop--avengers-hex img {
+  transform: rotate(12deg);
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.84)) drop-shadow(0 0 14px rgba(111, 182, 255, 0.3));
+}
+
+/* Custom Universe Perimeter Props */
+.mv-prop--custom-scripts {
+  left: clamp(7%, 11.5%, 16%);
+  top: 42%;
+  width: clamp(102px, 9vw, 146px);
+}
+.mv-prop--custom-scripts img {
+  transform: rotate(-10deg);
+}
+
+.mv-prop--custom-frame {
+  right: clamp(5%, 9%, 13%);
+  top: 34%;
+  width: clamp(114px, 10.2vw, 164px);
+}
+.mv-prop--custom-frame img {
+  transform: rotate(9deg);
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 16px rgba(245, 213, 161, 0.3));
+}
+
+/* ============================================================================
+   4. MultiverseSelector — Continuous Physical Filmstrip & 7-Layer Portals
+   ============================================================================ */
+.mv-selector-dock {
+  position: relative;
+  z-index: 5;
+  margin-top: clamp(2px, 0.4vw, 8px);
+  padding-top: 6px;
+}
+
+.mv-selector-track {
+  position: relative;
+  container-type: inline-size;
+  max-width: 1080px;
+  width: 100%;
+  margin-inline: auto;
+  --portal-count: 6;
+  --orb-size: min(130px, clamp(68px, calc(72.06cqw / var(--portal-count)), 130px));
+}
+
+.mv-filmstrip-backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--orb-size) * 0.325);
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mv-filmstrip-base {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+}
+
+.mv-filmstrip-glow-mask {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: url("/images/multiverse/portal-filmstrip.webp");
+  mask-image: url("/images/multiverse/portal-filmstrip.webp");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  mix-blend-mode: screen;
+}
+
+.mv-filmstrip-spot {
+  position: absolute;
+  top: 52%;
+  left: var(--spot-x, 12.3%);
+  width: 24%;
+  height: 360%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 246, 224, 0.88) 0%,
+    rgba(var(--spot-rgb, 236, 194, 118), 0.78) 28%,
+    rgba(var(--spot-rgb, 236, 194, 118), 0.25) 56%,
+    transparent 74%
+  );
+  transition: left 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms var(--ease-cinematic);
+}
+
+.mv-filmstrip-spot--selected {
+  opacity: 0.92;
+}
+
+.mv-filmstrip-spot--hover {
+  opacity: 0;
+  width: 20%;
+  transition: left 180ms ease-out, opacity 580ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mv-filmstrip-spot--hover[data-active="true"] {
+  opacity: 0.76;
+  transition: left 180ms ease-out, opacity 200ms ease-out;
+}
+
+.mv-filmstrip-travel-pulse {
+  position: absolute;
+  top: 50%;
+  left: var(--from-x, 12.3%);
+  width: 14%;
+  height: 340%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 252, 238, 0.96) 0%,
+    rgba(var(--pulse-rgb, 236, 194, 118), 0.85) 38%,
+    transparent 75%
+  );
+  animation: mv-strip-pulse-travel 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mv-strip-pulse-travel {
+  0% {
+    left: var(--from-x, 12.3%);
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.88;
+  }
+  100% {
+    left: var(--to-x, 50%);
+    opacity: 0;
+  }
+}
+
+.mv-selector-row {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--portal-count, 6), minmax(0, 1fr));
+  align-items: start;
+  justify-items: center;
+  padding-inline: 4.8%;
+}
+
+.mv-portal-btn {
+  --mini-rgb: 236, 194, 118;
+  --mini-hex: #ecc276;
+  --mini-sec: #d49448;
+  --p-nx: 0;
+  --p-ny: 0;
+  --p-mx: 50%;
+  --p-my: 50%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0 4px 8px;
+  color: #e6e0d6;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mv-portal-btn:focus-visible {
+  outline: 2px solid rgba(var(--mini-rgb), 0.92);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+.mv-portal-orb-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--orb-size);
+  aspect-ratio: 1;
+}
+
+/* Layer 3: Outer environmental glow */
+.mv-portal-outer-glow {
+  position: absolute;
+  inset: -26%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.06;
+  background: radial-gradient(
+    circle,
+    rgba(var(--mini-rgb), 0.62) 22%,
+    rgba(var(--mini-rgb), 0.24) 50%,
+    transparent 74%
+  );
+  transform: translate3d(calc(var(--p-nx) * 4.5px), calc(var(--p-ny) * 4.5px), 0) scale(0.92);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mv-portal-btn:hover .mv-portal-outer-glow,
+.mv-portal-btn:focus-visible .mv-portal-outer-glow {
+  opacity: 0.78;
+  transform: translate3d(calc(var(--p-nx) * 4.5px), calc(var(--p-ny) * 4.5px), 0) scale(1.04);
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1) 60ms;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-outer-glow {
+  opacity: 0.94;
+  transform: translate3d(calc(var(--p-nx) * 4.5px), calc(var(--p-ny) * 4.5px), 0) scale(1.08);
+  transition:
+    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mv-portal-orb {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  transform: scale(1);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72));
+}
+
+.mv-portal-btn:hover .mv-portal-orb,
+.mv-portal-btn:focus-visible .mv-portal-orb {
+  transform: scale(1.045);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-orb {
+  transform: scale(1.062);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mv-portal-btn:active .mv-portal-orb {
+  transform: scale(0.975);
+  transition: transform 90ms ease-out;
+}
+
+/* Layer 1: Authoritative Resting Artwork (1:1 pixel aligned 220x220 sprite) */
+.mv-portal-resting {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate3d(calc(var(--p-nx) * 2.6px), calc(var(--p-ny) * 2.6px), 0);
+  transition: transform 220ms ease-out, filter 450ms ease;
+}
+
+.mv-portal-resting img {
+  position: absolute;
+  inset: -38.71%;
+  width: 177.42%;
+  height: 177.42%;
+  max-width: none;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.mv-portal-resting .mv-portal-art-fallback {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(168, 134, 82, 0.75);
+}
+
+/* Layer 4: Internal cursor-reactive reflection & light sweep clipped inside circle */
+.mv-portal-inner-reflect {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mv-portal-btn:hover .mv-portal-inner-reflect,
+.mv-portal-btn:focus-visible .mv-portal-inner-reflect {
+  opacity: 0.72;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1) 90ms;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-inner-reflect {
+  opacity: 0.85;
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
+}
+
+.mv-portal-cursor-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle 72% at var(--p-mx) var(--p-my),
+    rgba(255, 248, 232, 0.24) 0%,
+    rgba(var(--mini-rgb), 0.32) 45%,
+    transparent 78%
+  );
+  box-shadow: inset 0 0 18px rgba(var(--mini-rgb), 0.52);
+}
+
+.mv-portal-inner-sweep {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    118deg,
+    transparent 38%,
+    rgba(var(--mini-rgb), 0.18) 49%,
+    rgba(255, 250, 236, 0.26) 51%,
+    transparent 62%
+  );
+  transform: translate3d(-45%, 0, 0);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mv-portal-btn:hover .mv-portal-inner-sweep,
+.mv-portal-btn[data-selected="true"] .mv-portal-inner-sweep {
+  transform: translate3d(45%, 0, 0);
+}
+
+/* Stage 1 (0-100ms) Rapid Concentrated Perimeter Spark */
+.mv-portal-stage1-edge {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  z-index: 3;
+  pointer-events: none;
+  border: 1.5px solid rgba(255, 246, 224, 0.85);
+  box-shadow: 0 0 10px rgba(var(--mini-rgb), 0.72);
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+
+.mv-portal-btn:hover .mv-portal-stage1-edge,
+.mv-portal-btn:focus-visible .mv-portal-stage1-edge {
+  opacity: 0.75;
+  transition: opacity 90ms ease-out;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-stage1-edge {
+  opacity: 0.92;
+}
+
+/* Layer 2: Registered Illuminated Energy Boundary (extracted from glowing asset) */
+.mv-portal-glow-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(calc(var(--p-nx) * 1.4px), calc(var(--p-ny) * 1.4px), 0);
+  transition:
+    opacity 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms ease-out;
+}
+
+.mv-portal-glow-layer img {
+  position: absolute;
+  inset: -38.71%;
+  width: 177.42%;
+  height: 177.42%;
+  max-width: none;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.mv-portal-fallback-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(var(--mini-rgb), 0.95);
+  box-shadow:
+    inset 0 0 14px rgba(var(--mini-rgb), 0.75),
+    0 0 22px rgba(var(--mini-rgb), 0.88);
+}
+
+.mv-portal-btn:hover .mv-portal-glow-layer,
+.mv-portal-btn:focus-visible .mv-portal-glow-layer {
+  opacity: 0.94;
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1) 70ms,
+    transform 240ms ease-out;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-glow-layer {
+  opacity: 1;
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1) 30ms,
+    transform 240ms ease-out;
+}
+
+.mv-portal-cursor-arc {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle 36% at var(--p-mx) var(--p-my),
+    rgba(255, 250, 236, 0.7) 0%,
+    rgba(var(--mini-rgb), 0.45) 45%,
+    transparent 80%
+  );
+  -webkit-mask: radial-gradient(circle, transparent 62%, black 67%, black 75%, transparent 82%);
+  mask: radial-gradient(circle, transparent 62%, black 67%, black 75%, transparent 82%);
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.mv-portal-btn:hover .mv-portal-cursor-arc {
+  opacity: 0.95;
+}
+
+/* Sustained breathing subtle ring vitality while selected or hovered */
+.mv-selector-dock[data-in-view="true"] .mv-portal-btn[data-selected="true"] .mv-portal-glow-layer img {
+  animation: mv-mini-breath 4.4s ease-in-out infinite alternate;
+}
+
+@keyframes mv-mini-breath {
+  from {
+    filter: brightness(0.97) drop-shadow(0 0 4px rgba(var(--mini-rgb), 0.35));
+  }
+  to {
+    filter: brightness(1.08) drop-shadow(0 0 9px rgba(var(--mini-rgb), 0.65));
+  }
+}
+
+/* Restrained Click Activation Pulse Wave */
+.mv-portal-click-ring {
+  position: absolute;
+  inset: -4%;
+  z-index: 5;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--mini-rgb), 0.95);
+  box-shadow: 0 0 18px rgba(var(--mini-rgb), 0.85);
+  pointer-events: none;
+  animation: mv-click-ripple 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mv-click-ripple {
+  from {
+    opacity: 0.95;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+/* Layer 5: Restrained Ambient Escaping Micro-Particles */
+.mv-portal-particles {
+  position: absolute;
+  inset: -14%;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 580ms ease-out;
+}
+
+.mv-portal-btn:hover .mv-portal-particles,
+.mv-portal-btn:focus-visible .mv-portal-particles {
+  opacity: 0.85;
+  transition: opacity 320ms ease-out 140ms;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-particles {
+  opacity: 1;
+  transition: opacity 360ms ease-out 80ms;
+}
+
+.mv-portal-particles i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff4dd;
+  box-shadow: 0 0 7px rgba(var(--mini-rgb), 0.95);
+  opacity: 0;
+}
+
+.mv-portal-particles i:nth-child(1) { top: 14%; left: 20%; --dx: -6px; --dy: -8px; animation-delay: 0s; }
+.mv-portal-particles i:nth-child(2) { top: 12%; right: 22%; --dx: 7px; --dy: -7px; animation-delay: 0.45s; }
+.mv-portal-particles i:nth-child(3) { top: 44%; left: 6%; --dx: -8px; --dy: -2px; animation-delay: 0.9s; }
+.mv-portal-particles i:nth-child(4) { top: 48%; right: 6%; --dx: 8px; --dy: -4px; animation-delay: 1.35s; }
+.mv-portal-particles i:nth-child(5) { bottom: 18%; left: 16%; --dx: -5px; --dy: 6px; animation-delay: 0.7s; }
+.mv-portal-particles i:nth-child(6) { bottom: 16%; right: 18%; --dx: 5px; --dy: 6px; animation-delay: 1.1s; }
+.mv-portal-particles i:nth-child(7) { top: 6%; left: 50%; --dx: 1px; --dy: -8px; animation-delay: 0.25s; }
+.mv-portal-particles i:nth-child(8) { bottom: 8%; left: 50%; --dx: -2px; --dy: 7px; animation-delay: 1.5s; }
+
+.mv-selector-dock[data-in-view="true"] .mv-portal-btn:hover .mv-portal-particles i,
+.mv-selector-dock[data-in-view="true"] .mv-portal-btn:focus-visible .mv-portal-particles i,
+.mv-selector-dock[data-in-view="true"] .mv-portal-btn[data-selected="true"] .mv-portal-particles i {
+  animation: mv-spark-drift 2.6s ease-out infinite;
+}
+
+@keyframes mv-spark-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5);
+  }
+  30% {
+    opacity: 0.95;
+    transform: translate3d(calc(var(--dx) * 0.45), calc(var(--dy) * 0.45), 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), var(--dy), 0) scale(0.2);
+  }
+}
+
+/* Layer 6: Accessible Scene Number & Stable Movie Typography */
+.mv-portal-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.mv-portal-index {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--sans);
+  font-size: clamp(8.5px, 0.64vw, 10.5px);
+  font-weight: 560;
+  letter-spacing: 0.14em;
+  color: rgba(226, 218, 206, 0.72);
+  transition: color 360ms ease, text-shadow 360ms ease;
+}
+
+.mv-portal-index i {
+  display: inline-block;
+  width: 10px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.mv-portal-btn:hover .mv-portal-index,
+.mv-portal-btn:focus-visible .mv-portal-index {
+  color: rgba(var(--mini-rgb), 0.95);
+  transition-duration: 95ms;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-index {
+  color: var(--mini-hex);
+  text-shadow: 0 0 8px rgba(var(--mini-rgb), 0.5);
+}
+
+.mv-portal-title {
+  display: block;
+  max-width: 122px;
+  font-size: clamp(10.5px, 0.82vw, 13.5px);
+  line-height: 1.08;
+  text-transform: uppercase;
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+  transition: color 320ms ease, filter 320ms ease;
+}
+
+.mv-portal-btn:hover .mv-portal-title,
+.mv-portal-btn:focus-visible .mv-portal-title {
+  color: #ffffff;
+  filter: drop-shadow(0 0 6px rgba(var(--mini-rgb), 0.45));
+  transition-duration: 100ms;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-title {
+  color: #ffffff;
+  filter: drop-shadow(0 0 10px rgba(var(--mini-rgb), 0.68));
+}
+
+.mv-portal-btn[data-theme="sherlock-holmes"] .mv-portal-title {
+  font-family: var(--serif);
+  font-weight: 640;
+  letter-spacing: 0.08em;
+  color: #ebdcc1;
+}
+
+.mv-portal-btn[data-theme="john-wick"] .mv-portal-title {
+  font-family: var(--sans);
+  font-weight: 860;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #e6e2de;
+}
+
+.mv-portal-btn[data-theme="interstellar"] .mv-portal-title {
+  font-family: var(--sans);
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  font-size: clamp(9.2px, 0.7vw, 11.5px);
+  color: #dceafc;
+}
+
+.mv-portal-btn[data-theme="inception"] .mv-portal-title {
+  font-family: var(--sans);
+  font-weight: 820;
+  letter-spacing: 0.12em;
+  color: #dce7f5;
+}
+
+.mv-portal-btn[data-theme="the-avengers"] .mv-portal-title {
+  font-family: var(--sans);
+  font-weight: 840;
+  letter-spacing: 0.06em;
+  color: #d8e3f6;
+}
+
+.mv-portal-btn[data-theme="custom-universe"] .mv-portal-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: #e9d8ba;
+}
+
+/* Layer 7: Ornamental Diamond & Jewel Selection Indicator */
+.mv-portal-indicator {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(84px, 84%);
+  margin-top: 1px;
+}
+
+.mv-portal-orn-rule {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 5px;
+}
+
+.mv-orn-wing {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(214, 198, 174, 0.48), transparent);
+  transition: background 380ms ease, box-shadow 380ms ease;
+}
+
+.mv-orn-diamond {
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: rgba(214, 198, 174, 0.56);
+  transition: background 320ms ease, box-shadow 320ms ease, transform 320ms var(--ease-cinematic);
+}
+
+.mv-portal-btn:hover .mv-orn-diamond,
+.mv-portal-btn:focus-visible .mv-orn-diamond {
+  background: var(--mini-hex);
+  box-shadow: 0 0 8px rgba(var(--mini-rgb), 0.9);
+}
+
+.mv-portal-btn:hover .mv-orn-wing,
+.mv-portal-btn:focus-visible .mv-orn-wing {
+  background: linear-gradient(90deg, transparent, rgba(var(--mini-rgb), 0.72), transparent);
+}
+
+.mv-portal-btn[data-selected="true"] .mv-orn-diamond {
+  background: #fff5df;
+  transform: rotate(45deg) scale(1.2);
+  box-shadow: 0 0 12px rgba(var(--mini-rgb), 1), 0 0 22px rgba(var(--mini-rgb), 0.75);
+}
+
+.mv-portal-btn[data-selected="true"] .mv-orn-wing {
+  background: linear-gradient(90deg, transparent, rgba(var(--mini-rgb), 0.95), transparent);
+  box-shadow: 0 0 8px rgba(var(--mini-rgb), 0.6);
+}
+
+.mv-portal-jewel-glow {
+  width: 44%;
+  height: 2px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(var(--mini-rgb), 0.95), transparent 80%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.mv-portal-btn[data-selected="true"] .mv-portal-jewel-glow {
+  opacity: 1;
+}
+
+/* ============================================================================
+   5. Universe Detail Banner Continuity (/challenges/[slug])
+   ============================================================================ */
+.mv-detail-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mv-detail-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mv-back-multiverse {
+  font-size: 13px;
+  opacity: 0.86;
+}
+
+.detail-banner--universe {
+  --mv-accent: #ecc276;
+  --mv-accent-rgb: 236, 194, 118;
+  border-color: rgba(var(--mv-accent-rgb), 0.42);
+  box-shadow:
+    inset 0 0 36px rgba(var(--mv-accent-rgb), 0.14),
+    0 24px 48px rgba(0, 0, 0, 0.55);
+}
+
+.detail-banner--universe::before {
+  display: none;
+}
+
+.detail-banner--universe .mv-detail-env {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.48;
+  z-index: -3;
+}
+
+.detail-banner--universe .mv-detail-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 22%;
+  opacity: 0.72;
+  mask-image: radial-gradient(circle at 72% 48%, rgba(0, 0, 0, 0.98) 28%, rgba(0, 0, 0, 0.25) 75%);
+  z-index: -2;
+}
+
+.mv-detail-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(9, 14, 21, 0.94) 0%, rgba(9, 14, 21, 0.78) 46%, rgba(9, 14, 21, 0.28) 100%),
+    linear-gradient(0deg, rgba(9, 14, 21, 0.9) 0%, transparent 74%),
+    radial-gradient(circle at 76% 45%, rgba(var(--mv-accent-rgb), 0.22), transparent 62%);
+}
+
+.mv-detail-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 660px;
+}
+
+.mv-detail-copy .eyebrow {
+  color: rgba(var(--mv-accent-rgb), 0.96);
+}
+
+.mv-detail-title-wrap {
+  margin: 8px 0 10px;
+}
+
+.mv-detail-title-wrap .ct-genre {
+  display: none;
+}
+
+.mv-detail-title-wrap .ct-heading {
+  margin: 0;
+}
+
+.mv-detail-title-wrap .ct-ornament {
+  width: min(100%, 260px);
+  height: 10px;
+  margin-top: 6px;
+  color: rgba(var(--mv-accent-rgb), 0.9);
+}
+
+.mv-detail-title-wrap[data-theme="sherlock-holmes"] .ct-line--top {
+  font-size: clamp(17px, 1.8vw, 28px);
+}
+.mv-detail-title-wrap[data-theme="sherlock-holmes"] .ct-line--main {
+  font-size: clamp(32px, 4vw, 62px);
+}
+.mv-detail-title-wrap[data-theme="john-wick"] .ct-line--kicker {
+  font-size: clamp(14px, 1.3vw, 20px);
+}
+.mv-detail-title-wrap[data-theme="john-wick"] .ct-line--blade {
+  font-size: clamp(38px, 4.5vw, 70px);
+}
+.mv-detail-title-wrap[data-theme="interstellar"] .ct-line--single {
+  font-size: clamp(23px, 2.8vw, 44px);
+}
+.mv-detail-title-wrap[data-theme="inception"] .ct-line--single {
+  font-size: clamp(28px, 3.4vw, 54px);
+}
+.mv-detail-title-wrap[data-theme="the-avengers"] .ct-line--prefix {
+  font-size: clamp(13px, 1.2vw, 18px);
+}
+.mv-detail-title-wrap[data-theme="the-avengers"] .ct-line--hero {
+  font-size: clamp(32px, 3.6vw, 56px);
+}
+.mv-detail-title-wrap[data-theme="custom-universe"] .ct-line--script {
+  font-size: clamp(28px, 3vw, 46px);
+}
+.mv-detail-title-wrap[data-theme="custom-universe"] .ct-line--caps {
+  font-size: clamp(22px, 2.4vw, 36px);
+}
+.mv-detail-title-wrap[data-theme="default"] .ct-line--single {
+  font-size: clamp(32px, 3.8vw, 58px);
+}
+
+/* ============================================================================
+   6. Tablet & Mobile Responsive Layouts (Zero Horizontal Overflow)
+   ============================================================================ */
+@media (max-width: 1120px) {
+  .mv-stage-grid {
+    grid-template-columns: minmax(250px, 38%) minmax(0, 1fr);
+  }
+  .mv-prop--sherlock-map,
+  .mv-prop--interstellar-planet,
+  .mv-prop--inception-shards {
+    right: 2%;
+  }
+  .mv-prop--sherlock-paper,
+  .mv-prop--wick-dossier,
+  .mv-prop--inception-totem,
+  .mv-prop--avengers-wing,
+  .mv-prop--custom-scripts {
+    left: 2%;
+  }
+}
+
+@media (max-width: 880px) {
+  .mv-section {
+    min-height: auto;
+    padding: 22px var(--gutter) 18px;
+  }
+  .mv-stage-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-bottom: 12px;
+  }
+  .mv-info {
+    max-width: 100%;
+    align-items: center;
+    text-align: center;
+  }
+  .mv-eyebrow-row {
+    justify-content: center;
+  }
+  .mv-active-story {
+    align-items: center;
+    margin-top: 14px;
+  }
+  .mv-hero-title .ct-lockup {
+    align-items: center;
+  }
+  .mv-hero-title .ct-heading {
+    text-align: center;
+  }
+  .mv-summary {
+    text-align: center;
+  }
+  .mv-portal-stage {
+    min-height: 290px;
+  }
+  .mv-portal-rig {
+    width: clamp(248px, 60vw, 340px);
+  }
+  .mv-prop--sherlock-paper,
+  .mv-prop--wick-dossier,
+  .mv-prop--inception-totem,
+  .mv-prop--avengers-wing,
+  .mv-prop--custom-scripts {
+    left: 2%;
+    width: clamp(68px, 16vw, 96px);
+  }
+  .mv-prop--sherlock-map,
+  .mv-prop--interstellar-planet,
+  .mv-prop--inception-shards,
+  .mv-prop--avengers-hex,
+  .mv-prop--custom-frame {
+    right: 2%;
+    width: clamp(82px, 19vw, 120px);
+  }
+  .mv-prop--sherlock-glass {
+    right: 4%;
+    width: clamp(72px, 16vw, 100px);
+  }
+  .mv-selector-dock {
+    overflow-x: auto;
+    overflow-y: visible;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    padding-bottom: 6px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .mv-selector-dock::-webkit-scrollbar {
+    display: none;
+  }
+  .mv-selector-track {
+    min-width: 720px;
+    --orb-size: clamp(74px, 12.01cqw, 98px);
+  }
+  .mv-portal-btn {
+    scroll-snap-align: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .mv-portal-stage {
+    min-height: 250px;
+  }
+  .mv-portal-rig {
+    width: min(252px, 74vw);
+  }
+  .mv-prop {
+    opacity: 0.78;
+  }
+  .mv-selector-track {
+    min-width: 680px;
+  }
+  .mv-portal-title {
+    font-size: 10px;
+    max-width: 96px;
+  }
+  .detail-banner--universe {
+    min-height: 280px;
+  }
+}
+
+/* ============================================================================
+   7. Touch & Reduced-Motion Fallbacks
+   ============================================================================ */
+@media (any-hover: none), (any-pointer: coarse) {
+  .mv-prop,
+  .mv-env-img,
+  .mv-portal-art,
+  .mv-portal-resting,
+  .mv-portal-glow-layer,
+  .mv-portal-outer-glow {
+    transform: none;
+  }
+  .mv-portal-cursor-arc,
+  .mv-portal-cursor-sheen {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-env-img,
+  .mv-active-story,
+  .mv-portal-rig,
+  .mv-prop,
+  .mv-interior-fx,
+  .mv-portal-glow-layer img,
+  .mv-portal-particles i,
+  .mv-filmstrip-travel-pulse,
+  .mv-portal-click-ring {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .mv-env-img,
+  .mv-portal-art,
+  .mv-prop,
+  .mv-portal-resting,
+  .mv-portal-glow-layer,
+  .mv-portal-outer-glow,
+  .mv-portal-orb {
+    transform: none !important;
+  }
+  .mv-portal-particles,
+  .mv-portal-cursor-arc {
+    display: none !important;
+  }
+  .mv-portal-rig:hover .mv-portal-bloom {
+    transform: none !important;
+  }
+}

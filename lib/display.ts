@@ -3,6 +3,7 @@ import type { Project } from "./model";
 export const lines = (value: string) => value.split("\n").map(part => part.trim()).filter(Boolean);
 export const tags = (value: string) => value.split(",").map(part => part.trim()).filter(Boolean);
 export const imageUrl = (id: string) => "/api/media/" + id;
+export const artwork = (value: string) => value.startsWith("/") ? value : `/art/${value}.webp`;
 
 export const emptyProject: Project = {
   title: "", challenge: "custom-universe", customUniverse: "", scenario: "", description: "",
