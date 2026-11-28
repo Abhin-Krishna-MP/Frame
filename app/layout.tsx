@@ -1,0 +1,18 @@
+import type { Metadata } from "next";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/playfair-display";
+import "./globals.css";
+import { FrameShell } from "@/components/shell";
+import { getActor } from "@/lib/auth";
+import { publicEvent } from "@/lib/competition";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: { default: "FRAME — A Cinematic Web Development Competition", template: "%s | FRAME" },
+  description: "Choose a cinematic world. Solve its problem. Build a web experience that brings it to life.",
+  icons: { icon: "/frame.svg" }
+};
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const actor = await getActor();
+  return <html lang="en"><body><FrameShell initial={publicEvent()} role={actor?.role}>{children}</FrameShell></body></html>;
+}
