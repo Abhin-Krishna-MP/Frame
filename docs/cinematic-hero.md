@@ -6,7 +6,7 @@ After the opening, only the filmstrip moves. It tilts and drifts with the pointe
 
 ## Interactive film ribbon
 
-After the opening, the hero progressively loads a WebGL ribbon. The film follows a curved 3D mesh with separate front and return spans, equal-length frames, transparent sprocket holes, and depth-based lighting. Cursor movement tilts the mesh while the landscape, chair, and site controls stay anchored. Touch devices get an ambient turn and reduced-motion or unavailable WebGL uses the illustration. [Compare two desktop pointer positions](screenshots/film-ribbon-poses.webp) or [view the mobile composition](screenshots/film-ribbon-mobile.webp).
+After the opening, the hero progressively loads a WebGL ribbon. The film follows a curved 3D mesh with separate front and return spans, equal-length frames, transparent sprocket holes, and depth-based lighting. The director sits between the two arcs in the depth buffer. The rear arc passes behind the silhouette and the front arc overlaps the chair. Cursor movement tilts the mesh while the landscape, chair, and site controls stay anchored. Touch devices get an ambient turn and reduced-motion or unavailable WebGL uses the illustration. [Compare two desktop pointer positions](screenshots/film-ribbon-poses.webp) or [view the mobile composition](screenshots/film-ribbon-mobile.webp).
 
 ## Movie-cut opening
 

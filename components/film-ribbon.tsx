@@ -11,9 +11,12 @@ export function FilmRibbon() {
   useEffect(() => {
     const element = ref.current;
     const parent = element?.closest<HTMLElement>(".cinematic-scene");
-    if (!element || !parent) return;
+    const filmBox = parent?.querySelector<HTMLElement>(".cinematic-film");
+    const chairImage = parent?.querySelector<HTMLImageElement>(".cinematic-director img");
+    if (!element || !parent || !filmBox || !chairImage) return;
     const canvas = element;
     const scene = parent;
+    const portrait = chairImage;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let ribbon: Ribbon | undefined;
     let loading = false;
@@ -48,7 +51,8 @@ export function FilmRibbon() {
     }
 
     const resize = () => {
-      if (ribbon && canvas.clientWidth && canvas.clientHeight) ribbon.resize(canvas.clientWidth, canvas.clientHeight);
+      if (!ribbon || !canvas.clientWidth || !canvas.clientHeight) return;
+      ribbon.resize(canvas.getBoundingClientRect(), filmBox.getBoundingClientRect(), portrait.getBoundingClientRect());
     };
 
     async function initialise() {
@@ -57,7 +61,7 @@ export function FilmRibbon() {
         // The illustrated ribbon remains in place until the first WebGL frame is ready.
         const { createFilmRibbon } = await import("./film-ribbon-renderer");
         if (stopped) return;
-        const created = await createFilmRibbon(canvas);
+        const created = await createFilmRibbon(canvas, portrait);
         if (stopped || contextLost) { created.dispose(); return; }
         ribbon = created;
         resize();
@@ -91,6 +95,10 @@ export function FilmRibbon() {
     visibility.observe(document.body, { attributes: true, attributeFilter: ["data-frame-opening"] });
     const size = new ResizeObserver(resize);
     size.observe(canvas);
+    size.observe(filmBox);
+    size.observe(portrait);
+    const updatePortrait = () => { ribbon?.refreshPortrait(); resize(); };
+    portrait.addEventListener("load", updatePortrait);
     motion.addEventListener("change", update);
     canvas.addEventListener("webglcontextlost", lost);
     update();
@@ -98,6 +106,7 @@ export function FilmRibbon() {
       stopped = true;
       visibility.disconnect();
       size.disconnect();
+      portrait.removeEventListener("load", updatePortrait);
       motion.removeEventListener("change", update);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeAttribute("data-ready");

@@ -164,11 +164,11 @@
   opacity: 0;
   transition: opacity .32s ease;
 }
-.cinematic-film-float { transition: opacity .32s ease; }
+.cinematic-film-float, .cinematic-director { transition: opacity .32s ease; }
 .cinematic-ribbon[data-ready] { opacity: 1; }
-.cinematic-film-reveal:has(.cinematic-ribbon[data-ready]) .cinematic-film-float { opacity: 0; }
+.cinematic-scene:has(.cinematic-ribbon[data-ready]) :is(.cinematic-film-float, .cinematic-director) { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .cinematic-ribbon[data-ready] { opacity: 0; transition: none; }
-  .cinematic-film-reveal:has(.cinematic-ribbon[data-ready]) .cinematic-film-float { opacity: 1; transition: none; }
+  .cinematic-scene:has(.cinematic-ribbon[data-ready]) :is(.cinematic-film-float, .cinematic-director) { opacity: 1; transition: none; }
 }

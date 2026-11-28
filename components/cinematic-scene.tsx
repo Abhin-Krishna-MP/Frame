@@ -134,7 +134,6 @@ export function CinematicScene() {
       <div className="cinematic-film-parallax">
         <div className="cinematic-film-reveal">
           <SceneImage layer="filmstrip" sizes="(max-width: 760px) 96vw, (max-width: 1000px) 58vw, 53vw" ambient="cinematic-film-float"/>
-          <FilmRibbon/>
         </div>
       </div>
     </div>
@@ -142,6 +141,7 @@ export function CinematicScene() {
     <div className="cinematic-director">
       <SceneImage layer="director" sizes="(max-width: 760px) 42vw, (max-width: 1000px) 23vw, 17vw"/>
     </div>
+    <FilmRibbon/>
     <Dust near/>
     <div className="cinematic-scrim"/>
   </div>;
