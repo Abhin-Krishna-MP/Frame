@@ -33,7 +33,7 @@ export function defaultEvent(): Event {
     revealAt: hours(-24), developmentAt: hours(-18), submissionOpen: hours(-12), deadline: hours(62),
     galleryAt: hours(62), judgingAt: hours(65), judgingClose: hours(110), resultsAt: hours(120),
     registration: demo, challengesPublished: demo, submissionsEnabled: demo, galleryEnabled: demo, resultsPublished: false,
-    minTeam: 1, maxTeam: 5, requireRepo: false, contact: "",
+    minTeam: 1, maxTeam: 5, requireRepo: true, contact: "",
     rules: "Build an original web experience that solves the selected fictional problem.\nUse assets you own or have a licence to share.\nSubmit a working website and a screenshot before the server deadline.\nOne final project per team. You can submit a new revision until the deadline.\nKeep confidential access details in the judge-only field.",
     awards: [{ key: "winner", label: "Grand Winner", amount: 0 }, { key: "first", label: "First Runner-Up", amount: 0 }, { key: "second", label: "Second Runner-Up", amount: 0 }],
     criteria: [{ key: "creativity", label: "Creativity", max: 25 }, { key: "functionality", label: "Functionality", max: 30 }, { key: "design", label: "UI/UX design", max: 25 }, { key: "problem-solving", label: "Problem-solving", max: 20 }]

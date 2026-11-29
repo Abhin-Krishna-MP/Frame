@@ -70,7 +70,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
           </MagneticButton>
           {project.repo && (
             <CinematicButton variant="secondary" href={project.repo} target="_blank" rel="noopener noreferrer">
-              Source Repository <AnimatedIcon motion="diag"><ExternalLink size={15}/></AnimatedIcon>
+              GitHub Repository <AnimatedIcon motion="diag"><ExternalLink size={15}/></AnimatedIcon>
             </CinematicButton>
           )}
           {project.video && (
@@ -96,13 +96,6 @@ export default async function PublicPage({ params, searchParams }: Props) {
           )}
         </div>
       </RevealOnScroll>
-      {!!project.screenshots.length && (
-        <RevealOnScroll>
-          <div className="projects-grid">{project.screenshots.map((image, index) =>
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={image} className="project-hero" src={imageUrl(image)} alt={`${project.title} screenshot ${index + 2}`} loading="lazy"/>)}</div>
-        </RevealOnScroll>
-      )}
     </div>;
   }
   if (section === "awards" && (!detail || detail === "ceremony")) return <div className="inner-page">{detail ? <Ceremony/> : <Awards/>}</div>;
@@ -118,7 +111,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
           <div className="faq-list">
             <details className="panel"><summary>How big can my team be?</summary><p>Teams include {event.minTeam}–{event.maxTeam} people, including the leader.</p></details>
             <details className="panel"><summary>Can I choose my own movie?</summary><p>Yes. Choose Custom Universe, then describe your movie or character, fictional scenario, and proposed solution.</p></details>
-            <details className="panel"><summary>What do I need for a final submission?</summary><p>A project title, description, live URL and screenshot{event.requireRepo ? ", plus your source repository" : ""}. You can save a draft first.</p></details>
+            <details className="panel"><summary>What do I need for a final submission?</summary><p>A project title, description, live website URL, public GitHub repository URL, and website thumbnail. You can save a draft first.</p></details>
             <details className="panel"><summary>When can I see the other projects?</summary><p>Visit <Link href="/gallery">The Premiere</Link> for the configured release time.</p></details>
             <details className="panel"><summary>Can I make changes after submitting?</summary><p>You may submit a new revision before the deadline. A draft does not replace your final submission until you submit it.</p></details>
           </div>

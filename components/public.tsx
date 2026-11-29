@@ -118,6 +118,11 @@ export function ProjectCard({ project }: { project: PublicProject }) {
           <a className="text-link" href={project.live} target="_blank" rel="noopener noreferrer">
             Visit Website <AnimatedIcon motion="diag"><ArrowUpRight size={14}/></AnimatedIcon>
           </a>
+          {project.repo && (
+            <a className="text-link" href={project.repo} target="_blank" rel="noopener noreferrer">
+              GitHub Repo <AnimatedIcon motion="diag"><ArrowUpRight size={14}/></AnimatedIcon>
+            </a>
+          )}
         </div>
       </div>
     </PerspectiveCard>

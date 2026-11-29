@@ -720,7 +720,7 @@ export function SharedTransitionProvider({ children }: { children: ReactNode }) 
           clearTimer = window.setTimeout(() => {
             delete document.documentElement.dataset.portalEntry;
             setPortalCamera(null);
-          }, 480);
+          }, 340);
         });
       });
       prevPath.current = pathname;

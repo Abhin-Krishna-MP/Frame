@@ -1576,8 +1576,8 @@
   height: 100%;
   object-fit: cover;
   object-position: 68% 22%;
-  opacity: 0.72;
-  mask-image: radial-gradient(circle at 72% 48%, rgba(0, 0, 0, 0.98) 28%, rgba(0, 0, 0, 0.25) 75%);
+  opacity: 0.9;
+  mask-image: radial-gradient(circle at 72% 48%, rgba(0, 0, 0, 0.98) 32%, rgba(0, 0, 0, 0.35) 82%);
   z-index: -2;
 }
 
@@ -1586,9 +1586,9 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(9, 14, 21, 0.94) 0%, rgba(9, 14, 21, 0.78) 46%, rgba(9, 14, 21, 0.28) 100%),
-    linear-gradient(0deg, rgba(9, 14, 21, 0.9) 0%, transparent 74%),
-    radial-gradient(circle at 76% 45%, rgba(var(--mv-accent-rgb), 0.22), transparent 62%);
+    linear-gradient(90deg, rgba(9, 14, 21, 0.92) 0%, rgba(9, 14, 21, 0.72) 44%, rgba(9, 14, 21, 0.08) 100%),
+    linear-gradient(0deg, rgba(9, 14, 21, 0.84) 0%, transparent 72%),
+    radial-gradient(circle at 76% 45%, rgba(var(--mv-accent-rgb), 0.24), transparent 62%);
 }
 
 .mv-detail-copy {

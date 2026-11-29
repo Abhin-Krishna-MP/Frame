@@ -36,7 +36,10 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await page.reload();
   await expect(page.getByLabel("Project title")).toHaveValue("Flight Ledger");
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Git commit hash")).toHaveCount(0);
+  await expect(page.getByLabel("Additional screenshots")).toHaveCount(0);
   await page.getByLabel("Live website URL").fill("https://example.com/flight-ledger");
+  await page.getByLabel("GitHub repository URL").fill("https://github.com/orbital-studio/flight-ledger");
   await page.getByLabel("Technologies used").fill("Next.js, TypeScript");
   await page.getByLabel("Judge-only access instructions").fill("Private rehearsal instructions");
   await page.getByLabel("Website thumbnail", { exact: true }).setInputFiles({ name: "frame.png", mimeType: "image/png", buffer: preview });
@@ -48,6 +51,8 @@ test("competition lifecycle preserves private data and enforces role and time bo
 
   const teamView: Workspace = await (await page.request.get("/api/workspace")).json();
   const entry = teamView.entry!;
+  expect((await post(page.request, "submission", { project: { ...entry.finalData!, repo: "" }, final: true, updatedAt: entry.updatedAt })).status()).toBe(400);
+  expect((await post(page.request, "submission", { project: { ...entry.finalData!, repo: "https://gitlab.com/orbital/repo" }, final: true, updatedAt: entry.updatedAt })).status()).toBe(400);
   const thumbnail = entry.finalData!.thumbnail;
   const stranger = await playwright.request.newContext({ baseURL: origin });
   expect((await stranger.get("/api/workspace")).status()).toBe(401);
@@ -130,12 +135,14 @@ test("competition lifecycle preserves private data and enforces role and time bo
   expect(JSON.stringify(gallery)).not.toContain("orbital@example.com");
   expect((await stranger.get("/api/media/" + thumbnail)).status()).toBe(200);
   await page.goto("/gallery");
+  await expect(page.getByRole("link", { name: "GitHub Repo" })).toHaveAttribute("href", "https://github.com/orbital-studio/flight-ledger");
   await page.getByRole("searchbox", { name: "Search projects" }).fill("no-match");
   await expect(page.getByText("No projects match those filters.")).toBeVisible();
   await page.getByRole("searchbox", { name: "Search projects" }).fill("Flight");
   await page.getByRole("link", { name: "Explore Project" }).click();
   await expect(page.getByRole("heading", { name: "Flight Ledger II" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Launch Website" })).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(page.getByRole("link", { name: "GitHub Repository" })).toHaveAttribute("href", "https://github.com/orbital-studio/flight-ledger");
   await expect.poll(async () => ((await (await stranger.get("/api/event")).json()) as PublicEvent).stats.views).toBe(1);
 
   const finished = { ...judging, galleryEnabled: true, judgingClose: date(-.5), resultsAt: date(-.25), resultsPublished: true };

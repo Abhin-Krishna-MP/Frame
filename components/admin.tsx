@@ -18,7 +18,7 @@ const schedule = {
 } as const;
 const switches = {
   registration: "Enable public registration", challengesPublished: "Publish challenges", submissionsEnabled: "Enable submissions",
-  galleryEnabled: "Release gallery on schedule", resultsPublished: "Publish results on schedule", requireRepo: "Require a source repository"
+  galleryEnabled: "Release gallery on schedule", resultsPublished: "Publish results on schedule"
 } as const;
 
 function download(name: string, data: unknown) {
@@ -102,6 +102,7 @@ function EventSettings({ admin, execute, busy }: Base) {
       rules: field(data, "rules"), minTeam: Number(field(data, "minTeam")), maxTeam: Number(field(data, "maxTeam")),
       ...Object.fromEntries(Object.keys(schedule).map(key => [key, field(data, key)])),
       ...Object.fromEntries(Object.keys(switches).map(key => [key, data.has(key)])),
+      requireRepo: true,
       criteria, awards
     };
     if (await execute("admin-event", { event: next, confirm: data.has("confirm") }, "Event settings saved.")) {
@@ -203,7 +204,10 @@ function Submissions({ admin, execute, busy }: Base) {
         <span>{entry.submittedAt ? entry.visible ? "Approved" : "Hidden" : "Draft"}</span></summary>
         <div className="form-stack">
           <p>{project.description}</p>
-          {project.live && <a className="text-link" href={project.live} target="_blank" rel="noopener noreferrer">Visit website ↗</a>}
+          <div className="button-row">
+            {project.live && <a className="text-link" href={project.live} target="_blank" rel="noopener noreferrer">Visit website ↗</a>}
+            {project.repo && <a className="text-link" href={project.repo} target="_blank" rel="noopener noreferrer">GitHub repository ↗</a>}
+          </div>
           {project.thumbnail && /* eslint-disable-next-line @next/next/no-img-element */ <img className="project-hero admin-project-image" src={imageUrl(project.thumbnail)} alt="Submitted website screenshot"/>}
           {project.demo && <p className="private-note"><strong>Private demo instructions</strong><br/>{project.demo}</p>}
           <div className="button-row">

@@ -52,8 +52,10 @@ export type Team = z.infer<typeof teamSchema>;
 
 export const projectSchema = z.object({
   title: text(100), challenge: slug, customUniverse: text(120), scenario: text(2500), description: text(4500),
-  live: optionalUrl, repo: optionalUrl, video: optionalUrl, commit: z.union([z.literal(""), z.string().regex(/^[a-fA-F0-9]{7,64}$/)]),
-  technologies: z.array(text(30).min(1)).max(15), thumbnail: z.union([z.literal(""), id]), screenshots: z.array(id).max(5),
+  live: optionalUrl, repo: optionalUrl, video: optionalUrl,
+  commit: z.union([z.literal(""), z.string().max(64)]).optional().default(""),
+  technologies: z.array(text(30).min(1)).max(15), thumbnail: z.union([z.literal(""), id]),
+  screenshots: z.array(id).max(5).optional().default([]),
   demo: text(2000), agreed: z.boolean()
 });
 export type Project = z.infer<typeof projectSchema>;

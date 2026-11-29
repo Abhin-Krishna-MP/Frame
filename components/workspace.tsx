@@ -114,7 +114,9 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
   const savedFinal = view.entry?.finalData;
   async function save(final: boolean) {
     const result = await execute<{ id: string; submittedAt: string | null }>("submission", {
-      project: { ...project, technologies: tags(technologyText) }, final, updatedAt: view.entry?.updatedAt ?? null
+      project: { ...project, commit: "", screenshots: [], technologies: tags(technologyText) },
+      final,
+      updatedAt: view.entry?.updatedAt ?? null
     }, final ? "Final project submitted." : "Draft saved.");
     if (final && result?.submittedAt) setReceipt({ id: result.id, submittedAt: result.submittedAt, title: project.title });
   }
@@ -136,12 +138,10 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
         <label>Project description<textarea rows={5} maxLength={4500} value={project.description} onChange={e => update("description", e.target.value)}/></label>
       </fieldset>}
       {step === 1 && <fieldset key="step-1" disabled={!editable || busy} className="form-stack cin-step-pane">
-        <label>Live website URL<input type="url" value={project.live} onChange={e => update("live", e.target.value)} placeholder="https://"/></label>
-        <label>Source repository URL {event.requireRepo ? <small>Required for final submission</small> : <small>Optional · public if provided</small>}<input type="url" value={project.repo} onChange={e => update("repo", e.target.value)}/></label>
-        <label>Git commit hash <small>Optional</small><input maxLength={64} value={project.commit} onChange={e => update("commit", e.target.value)}/></label>
+        <label>Live website URL<input type="url" required value={project.live} onChange={e => update("live", e.target.value)} placeholder="https://"/></label>
+        <label>GitHub repository URL <small>Required · must be a public GitHub repo (shown in public gallery)</small><input type="url" required value={project.repo} onChange={e => update("repo", e.target.value)} placeholder="https://github.com/username/repository"/></label>
         <label>Technologies used <small>Separate technologies with commas.</small><input value={technologyText} onChange={e => setTechnologyText(e.target.value)}/></label>
         <ImageInput label="Website thumbnail" ids={project.thumbnail ? [project.thumbnail] : []} thumbnail onChange={ids => update("thumbnail", ids[0] || "")}/>
-        <ImageInput label="Additional screenshots" ids={project.screenshots} max={5} onChange={ids => update("screenshots", ids)}/>
         <label>Demo video URL <small>Optional · public if provided</small><input type="url" value={project.video} onChange={e => update("video", e.target.value)}/></label>
         <label>Judge-only access instructions <small>Optional · visible to assigned judges and administrators</small><textarea rows={4} maxLength={2000} value={project.demo} onChange={e => update("demo", e.target.value)}/></label>
       </fieldset>}
@@ -151,9 +151,6 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
           <div><p className="eyebrow">{challenge?.custom ? project.customUniverse : challenge?.name}</p><h3>{project.title || "Project title"}</h3><p>{view.team?.name}</p>
             <p>{project.description || "Add a description to preview your project here."}</p>{project.scenario && <p>{project.scenario}</p>}<Tags values={tags(technologyText)}/>
             <p className="form-note">{project.live}</p>{project.repo && <p className="form-note">{project.repo}</p>}{project.video && <p className="form-note">{project.video}</p>}
-            <div className="uploaded-images">{project.screenshots.map((image, index) =>
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={image} src={imageUrl(image)} alt={`Additional screenshot ${index + 1}`}/>)}</div>
           </div>
         </div>
         <label className="check"><input type="checkbox" disabled={!editable || busy} checked={project.agreed} onChange={e => update("agreed", e.target.checked)}/><span>I have read and agree to the <Link href="/rules" className="text-link" target="_blank" rel="noopener">competition rules</Link>.</span></label>
@@ -237,12 +234,8 @@ function JudgeDashboard({ view, execute, busy }: { view: Workspace; execute: Exe
           <img className="project-hero" src={imageUrl(project.thumbnail)} alt={project.title + " website screenshot"}/>
           <p>{project.description}</p>{project.scenario && <p>{project.scenario}</p>}<Tags values={project.technologies}/>
           <div className="button-row"><CinematicButton variant="secondary" href={project.live} target="_blank" rel="noopener noreferrer">Launch Website</CinematicButton>
-            {project.repo && <a className="text-link" href={project.repo} target="_blank" rel="noopener noreferrer">Source repository</a>}
-            {project.video && <a className="text-link" href={project.video} target="_blank" rel="noopener noreferrer">Demo video</a>}
-            {project.commit && <code>{project.commit}</code>}</div>
-          <div className="uploaded-images">{project.screenshots.map((id, index) =>
-            // eslint-disable-next-line @next/next/no-img-element
-            <a key={id} href={imageUrl(id)} target="_blank" rel="noopener noreferrer"><img src={imageUrl(id)} alt={`Screenshot ${index + 1}`}/></a>)}</div>
+            {project.repo && <a className="text-link" href={project.repo} target="_blank" rel="noopener noreferrer">GitHub repository</a>}
+            {project.video && <a className="text-link" href={project.video} target="_blank" rel="noopener noreferrer">Demo video</a>}</div>
           {project.demo && <p className="private-note"><strong>Private demo instructions</strong><br/>{project.demo}</p>}
           <form className="form-stack" onSubmit={e => {
             e.preventDefault();

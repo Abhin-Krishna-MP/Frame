@@ -99,10 +99,15 @@ export function teamAction(action: string, actor: Actor, input: unknown) {
       demand(one("SELECT 1 FROM media WHERE id=? AND owner=?", image, actor.id), "Upload your own screenshots.");
     }
     const sameData = encode(project);
+    if (project.repo) {
+      let host = "";
+      try { host = new URL(project.repo).hostname.toLowerCase(); } catch { host = ""; }
+      demand(host === "github.com" || host === "www.github.com", "Enter a valid public GitHub repository URL (https://github.com/...).");
+    }
     if (body.final) {
       demand(project.title && project.description && project.live && project.thumbnail && project.agreed, "Enter a project title, description, website URL and thumbnail, then agree to the rules.");
       demand(!challenge.custom || (project.customUniverse && project.scenario), "Describe your custom universe and fictional scenario.");
-      demand(!event.requireRepo || project.repo, "Add your project repository URL.");
+      demand(project.repo, "Add your public GitHub repository URL.");
       if (entry?.finalData && encode(entry.finalData) === sameData && encode(entry.data) === sameData) return { id: entry.id, submittedAt: entry.submittedAt, updatedAt: entry.updatedAt };
     }
     if (body.updatedAt !== undefined) demand(body.updatedAt === (entry?.updatedAt ?? null), "This draft changed elsewhere. Reload the dashboard before saving.", 409);
