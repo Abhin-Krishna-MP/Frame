@@ -275,6 +275,7 @@ type SharedBtnProps = {
 type LinkBtnProps = SharedBtnProps &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof SharedBtnProps> & {
     href: string;
+    prefetch?: boolean;
   };
 
 type NativeBtnProps = SharedBtnProps &
@@ -320,7 +321,7 @@ export function CinematicButton(props: CinematicButtonProps) {
 
   if (typeof href === "string") {
     const isExternal = /^(https?:)?\/\//.test(href);
-    const anchorProps = rest as Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof SharedBtnProps>;
+    const { prefetch, ...anchorProps } = rest as Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof SharedBtnProps> & { prefetch?: boolean };
     if (isExternal || anchorProps.target === "_blank") {
       return (
         <a ref={ref as React.RefObject<HTMLAnchorElement>} href={href} className={classes} {...anchorProps}>
@@ -329,7 +330,7 @@ export function CinematicButton(props: CinematicButtonProps) {
       );
     }
     return (
-      <Link ref={ref as React.RefObject<HTMLAnchorElement>} href={href} className={classes} {...anchorProps}>
+      <Link ref={ref as React.RefObject<HTMLAnchorElement>} href={href} className={classes} prefetch={prefetch} {...anchorProps}>
         {content}
       </Link>
     );
@@ -852,6 +853,7 @@ export function FilmTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isWorkspace = pathname.startsWith("/workspace");
   const isHome = pathname === "/";
+  const isPublicTab = ["/rules", "/gallery", "/awards", "/faq"].includes(pathname);
 
   // Homepage handles its own opening and hero entry without wrapping the hero in an extra slide animation.
   if (isHome) {
@@ -861,7 +863,7 @@ export function FilmTransition({ children }: { children: ReactNode }) {
   return (
     <div
       key={pathname}
-      className={isWorkspace ? "cin-page-stage cin-page-stage--workspace" : "cin-page-stage"}
+      className={isWorkspace ? "cin-page-stage cin-page-stage--workspace" : isPublicTab ? "cin-page-stage cin-page-stage--public-tab" : "cin-page-stage"}
     >
       {children}
     </div>

@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowUpRight, ChevronLeft, Clapperboard, ExternalLink } from "lucide-react";
 import { getActor } from "@/lib/auth";
 import { publicChallenges, publicEvent, publicGallery, publicProject } from "@/lib/competition";
-import { AccountForm, Awards, Ceremony, Gallery, Tags, TrackView } from "@/components/public";
+import { AccountForm, Awards, Ceremony, CompetitionGuide, Gallery, Tags, TrackView } from "@/components/public";
 import { ChallengeDirectory } from "@/components/visual-effects";
 import { UniverseDetailBanner } from "@/components/multiverse-section";
 import { AnimatedIcon, CinematicButton, MagneticButton, ReactiveSpotlight, RevealOnScroll, SharedHeroTarget } from "@/components/motion";
@@ -59,7 +59,11 @@ export default async function PublicPage({ params, searchParams }: Props) {
     </div>;
   }
   if (section === "gallery") {
-    if (!detail) return <div className="inner-page"><Gallery initial={await publicGallery()}/></div>;
+    if (!detail) {
+      const event = await publicEvent();
+      const gallery = event.galleryOpen ? await publicGallery() : { open: false, projects: [] };
+      return <div className="inner-page"><Gallery initial={gallery}/></div>;
+    }
     const project = await publicProject(detail);
     if (!project) notFound();
     return <div className="inner-page"><TrackView id={project.id}/><Link href="/gallery" className="text-link"><AnimatedIcon motion="left"><ChevronLeft size={16}/></AnimatedIcon> Back to the premiere</Link>
@@ -100,25 +104,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
   }
   if (section === "awards" && (!detail || detail === "ceremony")) return <div className="inner-page">{detail ? <Ceremony/> : <Awards/>}</div>;
   if ((section === "rules" || section === "faq") && !detail) {
-    const event = await publicEvent();
-    return <div className="inner-page"><header className="page-heading"><p className="eyebrow">Competition Guide</p><h1>{titles[section]}.</h1></header>
-      <RevealOnScroll>
-        {section === "rules" ? (
-          <ReactiveSpotlight as="article" intensity="subtle" border={["cursor"]} className="panel prose">
-            <ol>{lines(event.rules).map((rule, index) => <li key={index}>{rule}</li>)}</ol>
-          </ReactiveSpotlight>
-        ) : (
-          <div className="faq-list">
-            <details className="panel"><summary>How big can my team be?</summary><p>Teams include {event.minTeam}–{event.maxTeam} people, including the leader.</p></details>
-            <details className="panel"><summary>Can I choose my own movie?</summary><p>Yes. Choose Custom Universe, then describe your movie or character, fictional scenario, and proposed solution.</p></details>
-            <details className="panel"><summary>What do I need for a final submission?</summary><p>A project title, description, live website URL, public GitHub repository URL, and website thumbnail. You can save a draft first.</p></details>
-            <details className="panel"><summary>When can I see the other projects?</summary><p>Visit <Link href="/gallery">The Premiere</Link> for the configured release time.</p></details>
-            <details className="panel"><summary>Can I make changes after submitting?</summary><p>You may submit a new revision before the deadline. A draft does not replace your final submission until you submit it.</p></details>
-          </div>
-        )}
-      </RevealOnScroll>
-      {event.contact && <p className="contact">Questions? <a href={"mailto:" + event.contact}>{event.contact}</a></p>}
-    </div>;
+    return <CompetitionGuide section={section === "rules" ? "rules" : "faq"} title={titles[section]}/>;
   }
   notFound();
 }

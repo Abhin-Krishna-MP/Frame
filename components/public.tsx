@@ -228,6 +228,27 @@ function AwardCard({ award, rank, selected }: { award: Award; rank: number; sele
   );
 }
 
+export function CompetitionGuide({ section, title }: { section: "rules" | "faq"; title: string }) {
+  const { rules, contact, minTeam, maxTeam } = useEvent();
+  return <div className="inner-page">
+    <header className="page-heading"><p className="eyebrow">Competition Guide</p><h1>{title}.</h1></header>
+    {section === "rules" ? (
+      <ReactiveSpotlight as="article" intensity="subtle" border={["cursor"]} className="panel prose">
+        <ol>{lines(rules).map((rule, index) => <li key={index}>{rule}</li>)}</ol>
+      </ReactiveSpotlight>
+    ) : (
+      <div className="faq-list">
+        <details className="panel"><summary>How big can my team be?</summary><p>Teams include {minTeam}–{maxTeam} people, including the leader.</p></details>
+        <details className="panel"><summary>Can I choose my own movie?</summary><p>Yes. Choose Custom Universe, then describe your movie or character, fictional scenario, and proposed solution.</p></details>
+        <details className="panel"><summary>What do I need for a final submission?</summary><p>A project title, description, live website URL, public GitHub repository URL, and website thumbnail. You can save a draft first.</p></details>
+        <details className="panel"><summary>When can I see the other projects?</summary><p>Visit <Link href="/gallery">The Premiere</Link> for the configured release time.</p></details>
+        <details className="panel"><summary>Can I make changes after submitting?</summary><p>You may submit a new revision before the deadline. A draft does not replace your final submission until you submit it.</p></details>
+      </div>
+    )}
+    {contact && <p className="contact">Questions? <a href={"mailto:" + contact}>{contact}</a></p>}
+  </div>;
+}
+
 export function Awards() {
   const event = useEvent();
   const [selectedAward, setSelectedAward] = useState<string>("all");
@@ -260,14 +281,12 @@ export function Awards() {
         </AnimatedTabIndicator>
       </div>
     )}
-    <RevealOnScroll>
-      <div className="award-grid">
+    <div className="award-grid">
         {visibleAwards.map(award => {
           const rank = event.awards.findIndex(item => item.key === award.key);
           return <AwardCard key={award.key} award={award} rank={rank} selected={selectedAward === award.key}/>;
         })}
-      </div>
-    </RevealOnScroll>
+    </div>
   </>;
 }
 

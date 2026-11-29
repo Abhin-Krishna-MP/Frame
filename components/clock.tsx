@@ -63,7 +63,7 @@ export function HeroActions() {
           <AnimatedIcon motion="right"><ArrowRight size={17} /></AnimatedIcon>
         </MagneticButton>
       ) : (
-        <MagneticButton variant="gold" className="submit" href="/gallery">
+        <MagneticButton variant="gold" className="submit" href="/gallery" prefetch>
           <AnimatedIcon motion="right"><ArrowRight size={17} /></AnimatedIcon>
           {event.galleryOpen ? "Explore Gallery" : "View Premiere"}
         </MagneticButton>

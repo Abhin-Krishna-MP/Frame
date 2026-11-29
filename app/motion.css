@@ -1445,6 +1445,33 @@ label:focus-within .cin-search-icon {
   animation: cin-workspace-cut 0.2s var(--ease-cinematic) both;
 }
 
+.cin-page-stage--public-tab {
+  animation: cin-public-tab-in 0.15s ease-out both;
+}
+
+@keyframes cin-public-tab-in {
+  from { transform: translateY(3px); }
+  to { transform: translateY(0); }
+}
+
+.nav-pending {
+  width: 5px;
+  height: 5px;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--gold-light);
+  opacity: 0;
+  animation: cin-nav-pending 1ms 120ms both;
+}
+
+@keyframes cin-nav-pending {
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-pending { animation: none; opacity: 1; }
+}
+
 .cin-step-pane {
   animation: cin-workspace-cut 0.24s var(--ease-cinematic) both;
 }

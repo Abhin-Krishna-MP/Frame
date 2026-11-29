@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { Bell, ChevronDown, CircleHelp, Clapperboard, CodeXml, Eye, FileText, House, Image as Picture, Menu, Trophy, UserRound, Users, X } from "lucide-react";
 import type { PublicEvent, Role } from "@/lib/model";
 import { money } from "@/lib/display";
@@ -27,6 +27,13 @@ const navigation = [
   { name: "Gallery", href: "/gallery", icon: Picture }, { name: "Awards", href: "/awards", icon: Trophy },
   { name: "Rules", href: "/rules", icon: FileText }, { name: "FAQ", href: "/faq", icon: CircleHelp }
 ];
+
+const prefetchedPages = new Set(["/rules", "/gallery", "/awards"]);
+
+function NavigationPending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="nav-pending" aria-hidden="true"/> : null;
+}
 
 function Laurel({ right = false }: { right?: boolean }) {
   return <svg className={right ? "laurel right" : "laurel"} viewBox="0 0 35 52" aria-hidden="true"><path d="M28 48C11 42 6 26 15 5" fill="none" stroke="currentColor" />{[
@@ -136,14 +143,15 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
             return (
               <Link
                 href={href}
+                prefetch={prefetchedPages.has(href) ? true : undefined}
                 key={href}
                 aria-current={active ? "page" : undefined}
-                onClick={() => setMenu(false)}
+                onClick={() => { if (pathname === href) setMenu(false); }}
                 onPointerEnter={e => { handleSurfacePointer(e); setNavHover(true); }}
                 onPointerMove={handleSurfacePointer}
                 onPointerLeave={e => { clearSurfacePointer(e); setNavHover(false); }}
               >
-                <Icon size={19}/>{name}
+                <Icon size={19}/>{name}<NavigationPending/>
               </Link>
             );
           })}

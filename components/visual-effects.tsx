@@ -32,6 +32,7 @@ export function PremierePreview({ icon }: { icon: ReactNode }) {
     <ReactiveSpotlight as="div" intensity="normal" border={["cursor", "ignition"]} className="gallery-preview">
       <Link
         href="/gallery"
+        prefetch
         style={{
           position: "relative",
           zIndex: 3,
@@ -63,7 +64,7 @@ export function PremierePreview({ icon }: { icon: ReactNode }) {
 export function AwardsPreviewCard() {
   return (
     <ReactiveSpotlight as="div" intensity="prestigious" border={["cursor", "ignition"]} className="awards-preview">
-      <Link href="/awards" style={{ position: "relative", zIndex: 3, display: "block", width: "100%" }}>
+      <Link href="/awards" prefetch style={{ position: "relative", zIndex: 3, display: "block", width: "100%" }}>
         <div>
           <p className="eyebrow">The Final Act</p>
           <h2>Awards &amp; Prizes</h2>
