@@ -15,6 +15,10 @@ import {
   isReducedMotion
 } from "./motion";
 
+export function publishEvent(event: PublicEvent) {
+  window.dispatchEvent(new CustomEvent("frame:event", { detail: event }));
+}
+
 const EventContext = createContext<PublicEvent | null>(null);
 export function useEvent() { return useContext(EventContext)!; }
 
@@ -55,26 +59,46 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
   const sidebarRef = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState(false);
   const [event, setEvent] = useState(initial);
-  useEffect(() => { setEvent(initial); }, [initial]);
+  useEffect(() => {
+    setEvent(initial);
+    stage.current = initial.phase + initial.challengesOpen;
+  }, [initial]);
   useEffect(() => {
     const controller = new AbortController();
+    let pending = false;
+    let revision = 0;
+    const accept = (fresh: PublicEvent) => {
+      const phase = fresh.phase + fresh.challengesOpen;
+      if (stage.current !== phase && (pathname === "/" || pathname === "/challenges")) router.refresh();
+      stage.current = phase;
+      setEvent(fresh);
+    };
+    const onPublished = (message: Event) => {
+      revision++;
+      accept((message as CustomEvent<PublicEvent>).detail);
+    };
     const refresh = async () => {
+      if (document.hidden || pending) return;
+      pending = true;
+      const started = revision;
       try {
         const response = await fetch("/api/event", { signal: controller.signal, cache: "no-store" });
-        if (response.ok) {
-          const fresh: PublicEvent = await response.json();
-          const phase = fresh.phase + fresh.challengesOpen;
-          if (stage.current !== phase && (pathname === "/" || pathname === "/challenges")) router.refresh();
-          stage.current = phase;
-          setEvent(fresh);
-        }
+        if (!response.ok) return;
+        const fresh: PublicEvent = await response.json();
+        if (!controller.signal.aborted && started === revision) accept(fresh);
       } catch { /* Keep server values until the connection is restored. */ }
+      finally { pending = false; }
     };
-    void refresh();
     const timer = window.setInterval(refresh, 12000);
     document.addEventListener("visibilitychange", refresh);
-    return () => { clearInterval(timer); controller.abort(); document.removeEventListener("visibilitychange", refresh); };
-  }, [pathname, router]);
+    window.addEventListener("frame:event", onPublished);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("frame:event", onPublished);
+    };
+  }, [initial, pathname, router]);
 
   useEffect(() => {
     setMenu(false);

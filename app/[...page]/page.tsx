@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowUpRight, ChevronLeft, Clapperboard, ExternalLink } from "lucide-react";
 import { getActor } from "@/lib/auth";
-import { publicChallenges, publicEvent, publicProject, publicProjects } from "@/lib/competition";
+import { publicChallenges, publicEvent, publicGallery, publicProject } from "@/lib/competition";
 import { AccountForm, Awards, Ceremony, Gallery, Tags, TrackView } from "@/components/public";
 import { ChallengeDirectory } from "@/components/visual-effects";
 import { UniverseDetailBanner } from "@/components/multiverse-section";
@@ -59,7 +59,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
     </div>;
   }
   if (section === "gallery") {
-    if (!detail) return <div className="inner-page"><Gallery initial={await publicProjects()}/></div>;
+    if (!detail) return <div className="inner-page"><Gallery initial={await publicGallery()}/></div>;
     const project = await publicProject(detail);
     if (!project) notFound();
     return <div className="inner-page"><TrackView id={project.id}/><Link href="/gallery" className="text-link"><AnimatedIcon motion="left"><ChevronLeft size={16}/></AnimatedIcon> Back to the premiere</Link>

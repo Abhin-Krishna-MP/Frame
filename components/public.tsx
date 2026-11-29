@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, CircleAlert, Clapperboard, Expand, LockKeyhole, Search, Trophy, Volume2, VolumeX } from "lucide-react";
 import { type Award, type PublicProject } from "@/lib/model";
 import { imageUrl, lines, money, formatDate } from "@/lib/display";
@@ -23,13 +22,13 @@ import {
 export async function api<T = Record<string, never>>(action: string, data?: unknown): Promise<T> {
   const response = await fetch("/api/" + action, data === undefined ? { cache: "no-store" } :
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), cache: "no-store" });
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error || "The request could not be completed.");
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.error || "The request could not be completed.");
+  if (body === null) throw new Error("FRAME received an invalid response. Try again.");
   return body;
 }
 
 export function AccountForm({ register, next }: { register: boolean; next: string }) {
-  const router = useRouter();
   const event = useEvent();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,8 +44,7 @@ export function AccountForm({ register, next }: { register: boolean; next: strin
       if (register) {
         await api("register", { account, team: { name: field("name"), leader: field("leader"), members: lines(field("members")), institution: field("institution") } });
       } else await api("login", account);
-      router.replace(next);
-      router.refresh();
+      window.location.replace(next);
     } catch (error) { setMessage((error as Error).message); }
     finally { setBusy(false); }
   }
@@ -133,23 +131,31 @@ export function Tags({ values }: { values: string[] }) {
   return values.length ? <ul className="tags">{values.map((value, index) => <li key={value + index}>{value}</li>)}</ul> : null;
 }
 
-export function Gallery({ initial }: { initial: PublicProject[] }) {
+export function Gallery({ initial }: { initial: { open: boolean; projects: PublicProject[] } }) {
   const event = useEvent();
-  const [projects, setProjects] = useState(initial);
+  const [updated, setUpdated] = useState<{ source: typeof initial; projects: PublicProject[] }>();
+  const projects = updated?.source === initial ? updated.projects : initial.projects;
+  const lastChecked = useRef({ now: event.now, open: initial.open });
   const [query, setQuery] = useState("");
   const [world, setWorld] = useState("");
   const [tech, setTech] = useState("");
   const [sort, setSort] = useState("latest");
   const [status, setStatus] = useState("");
   useEffect(() => {
-    if (!event.galleryOpen) return;
+    const previous = lastChecked.current;
+    lastChecked.current = { now: event.now, open: event.galleryOpen };
+    if (!event.galleryOpen || (previous.open && previous.now === event.now)) return;
     let active = true;
-    setStatus("loading");
+    let settled = false;
+    if (!previous.open) setStatus("loading");
     api<{ projects: PublicProject[] }>("gallery").then(data => {
-      if (active) { setProjects(data.projects); setStatus(""); }
-    }).catch(error => { if (active) setStatus(error.message); });
-    return () => { active = false; };
-  }, [event.galleryOpen, event.now]);
+      if (active) { setUpdated({ source: initial, projects: data.projects }); setStatus(""); }
+    }).catch(error => { if (active) setStatus(error.message); }).finally(() => { settled = true; });
+    return () => {
+      active = false;
+      if (!settled) lastChecked.current = previous;
+    };
+  }, [event.galleryOpen, event.now, initial]);
   if (!event.galleryOpen) return (
     <ReactiveSpotlight as="div" intensity="prestigious" border={["cursor", "selected"]} className="premiere-lock">
       <LockKeyhole size={50}/>
@@ -161,8 +167,9 @@ export function Gallery({ initial }: { initial: PublicProject[] }) {
   );
   const worlds = [...new Set(projects.map(project => project.universe))].sort();
   const technologies = [...new Set(projects.flatMap(project => project.technologies))].sort();
+  const search = query.trim().toLowerCase();
   const visible = projects.filter(project => (!world || project.universe === world) && (!tech || project.technologies.includes(tech)) &&
-    [project.title, project.team, project.universe, project.description].some(value => value.toLowerCase().includes(query.trim().toLowerCase())))
+    [project.title, project.team, project.universe, project.description].some(value => value.toLowerCase().includes(search)))
     .sort((a, b) => sort === "title" ? a.title.localeCompare(b.title) : sort === "oldest" ? a.submittedAt.localeCompare(b.submittedAt) : b.submittedAt.localeCompare(a.submittedAt));
   return <>
     <header className="page-heading"><p className="eyebrow">The Showcase</p><h1>The Premiere.</h1><p>Explore the web experiences built for FRAME.</p></header>
@@ -180,8 +187,8 @@ export function Gallery({ initial }: { initial: PublicProject[] }) {
       <label>Technology<select value={tech} onChange={e => setTech(e.target.value)}><option value="">All technologies</option>{technologies.map(value => <option key={value}>{value}</option>)}</select></label>
       <label>Sort by<select value={sort} onChange={e => setSort(e.target.value)}><option value="latest">Latest submissions</option><option value="oldest">Earliest submissions</option><option value="title">Project name</option></select></label>
     </ReactiveSpotlight>
+    {status && status !== "loading" && <p role="alert" className="error"><CircleAlert size={16}/> {status}</p>}
     {status === "loading" && !projects.length ? <div className="gallery-skeleton" role="status" aria-label="Loading projects"><i/><i/><i/></div> :
-      status && status !== "loading" ? <p role="alert" className="error"><CircleAlert size={16}/> {status}</p> :
       visible.length ? <RevealOnScroll><div className="projects-grid">{visible.map(project => <ProjectCard key={project.id} project={project}/>)}</div></RevealOnScroll> :
       <p className="state-message panel">{projects.length ? "No projects match those filters." : "No projects have premiered yet."}</p>}
   </>;

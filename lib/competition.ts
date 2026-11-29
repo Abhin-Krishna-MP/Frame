@@ -1,4 +1,5 @@
-import { all, config, count, entryFor, exists, listChallenges, listEntries, one, parseEntry, readSnapshot } from "./db";
+import { cache } from "react";
+import { all, config, entryFor, exists, listChallenges, one, parseEntry, publicEventSummary, readSnapshot } from "./db";
 import { eventState, type Actor, type Event, type PublicEvent, type PublicProject, type Workspace } from "./model";
 
 type TeamRow = NonNullable<Awaited<ReturnType<typeof findTeam>>>;
@@ -16,9 +17,9 @@ export function teamWritable(event: Event, team: { exceptionUntil: string | null
 export function judgingOpen(event: Event, now = new Date().toISOString()) {
   return now >= event.judgingAt && now < event.judgingClose && !event.resultsPublished;
 }
-export function publicChallenges() {
-  return readSnapshot(async () => eventState(await config()).challengesOpen ? (await listChallenges()).filter(challenge => !challenge.hidden) : []);
-}
+export const publicChallenges = cache(() => readSnapshot(async () =>
+  eventState(await config()).challengesOpen ? (await listChallenges()).filter(challenge => !challenge.hidden) : []
+));
 
 const publicEntries = { visible: 1, finalData: { $ne: null }, submittedAt: { $ne: null } };
 async function galleryProjects(ids?: string[]): Promise<PublicProject[]> {
@@ -53,12 +54,9 @@ export function publicGallery() {
     return { open, projects: open ? await galleryProjects() : [] };
   });
 }
-export async function publicProjects() {
-  return (await publicGallery()).projects;
-}
-export function publicProject(id: string) {
-  return readSnapshot(async () => eventState(await config()).galleryOpen ? (await galleryProjects([id]))[0] : undefined);
-}
+export const publicProject = cache((id: string) => readSnapshot(async () =>
+  eventState(await config()).galleryOpen ? (await galleryProjects([id]))[0] : undefined
+));
 export async function canViewMedia(id: string, owner: string, actor: Actor | undefined) {
   if (owner === actor?.id || actor?.role === "admin") return true;
   const state = eventState(await config());
@@ -70,24 +68,18 @@ export async function canViewMedia(id: string, owner: string, actor: Actor | und
   return assignments.length > 0 && await exists("entries", { _id: { $in: assignments.map(assignment => assignment.entry) }, ...reference });
 }
 
-export function publicEvent(): Promise<PublicEvent> {
-  return readSnapshot(loadPublicEvent);
-}
+export const publicEvent = cache(() => readSnapshot(loadPublicEvent));
 
 async function loadPublicEvent(): Promise<PublicEvent> {
   const event = await config();
   const state = eventState(event);
   const winners = state.results ? await all("winners") : [];
-  const teams = await count("accounts", { role: "team", active: 1, teamId: { $type: "string" } });
-  const submissions = await count("entries", { submittedAt: { $ne: null } });
-  const views = await count("views");
-  const visibleChallenges = state.challengesOpen ? await count("challenges", { "data.hidden": false }) : 0;
-  const announcements = await all("announcements", {}, { sort: { _id: -1 }, limit: 20 });
+  const { announcements, ...stats } = await publicEventSummary(state.challengesOpen);
   const published = await galleryProjects(winners.map(winner => winner.entry));
   return {
     ...state, name: event.name, deadline: event.deadline, galleryAt: event.galleryAt, resultsAt: event.resultsAt,
     timezone: event.timezone, rules: event.rules, contact: event.contact, minTeam: event.minTeam, maxTeam: event.maxTeam, requireRepo: event.requireRepo,
-    stats: { teams, submissions, views, challenges: visibleChallenges, prize: event.awards.reduce((sum, award) => sum + award.amount, 0) },
+    stats: { ...stats, prize: event.awards.reduce((sum, award) => sum + award.amount, 0) },
     milestones: [
       { date: event.registrationOpen, label: "Registration Open" }, { date: event.revealAt, label: "Challenge Reveal" }, { date: event.developmentAt, endDate: event.deadline, label: "Development Phase" }, { date: event.deadline, label: "Submission Deadline" },
       { date: event.judgingAt, endDate: event.judgingClose, label: "Judging & Evaluation" }, { date: event.resultsAt, label: "Winners Announcement" }
@@ -98,10 +90,10 @@ async function loadPublicEvent(): Promise<PublicEvent> {
 }
 
 export async function workspace(actor: Actor): Promise<Workspace> {
-  const event = await config();
-  const view: Workspace = {
-    actor, event: await publicEvent(), challenges: actor.role === "admin" ? await listChallenges() : await publicChallenges()
-  };
+  const [event, publicState, challenges] = await Promise.all([
+    config(), publicEvent(), actor.role === "admin" ? listChallenges() : publicChallenges()
+  ]);
+  const view: Workspace = { actor, event: publicState, challenges };
   if (actor.role === "team" && actor.teamId) {
     [view.team, view.entry] = await Promise.all([getTeam(actor.teamId), entryFor(actor.teamId)]);
     view.editable = view.team ? teamWritable(event, view.team) : false;
@@ -121,7 +113,7 @@ export async function workspace(actor: Actor): Promise<Workspace> {
   }
   if (actor.role === "admin") {
     const [rawEvaluations, rawAssignments, rawEntries, judges, teamAccounts, teams, winners, audit] = await Promise.all([
-      all("evaluations"), all("assignments"), listEntries(),
+      all("evaluations"), all("assignments"), all("entries", {}, { sort: { submittedAt: -1, updatedAt: -1 } }),
       all("accounts", { role: "judge" }, { sort: { email: 1 }, projection: { email: 1, active: 1 } }),
       all("accounts", { teamId: { $type: "string" } }, { projection: { teamId: 1, email: 1, active: 1 } }),
       all("teams"), all("winners"), all("audit", {}, { sort: { _id: -1 }, limit: 100 })
@@ -129,17 +121,35 @@ export async function workspace(actor: Actor): Promise<Workspace> {
     const activeJudges = new Set(judges.filter(judge => judge.active).map(judge => judge._id));
     const evaluations = rawEvaluations.map(({ judge, entry, data }) => ({ judge, entry, data }));
     const assignments = rawAssignments.filter(assignment => activeJudges.has(assignment.judge)).map(({ judge, entry }) => ({ judge, entry }));
-    const entries = rawEntries.map(entry => {
-      const judges = assignments.filter(assignment => assignment.entry === entry.id);
-      const completed = evaluations.filter(evaluation => evaluation.entry === entry.id && evaluation.data.final && judges.some(judge => judge.judge === evaluation.judge));
-      const total = completed.reduce((sum, evaluation) => sum + event.criteria.reduce((points, criterion) => points + (evaluation.data.scores[criterion.key] ?? 0), 0), 0);
-      const average = judges.length && completed.length === judges.length ? total / completed.length : null;
-      return { ...entry, average, finished: completed.length, assigned: judges.length, rank: null as number | null };
-    });
-    for (const entry of entries) {
-      if (entry.average !== null) entry.rank = 1 + entries.filter(other => other.average !== null && other.average > entry.average!).length;
+    const assignmentsByEntry = new Map<string, Set<string>>();
+    for (const { entry, judge } of assignments) {
+      const assigned = assignmentsByEntry.get(entry) ?? new Set<string>();
+      assigned.add(judge);
+      assignmentsByEntry.set(entry, assigned);
+    }
+    const scores = new Map<string, { finished: number; total: number }>();
+    for (const { entry, judge, data } of evaluations) {
+      if (!data.final || !assignmentsByEntry.get(entry)?.has(judge)) continue;
+      const score = scores.get(entry) ?? { finished: 0, total: 0 };
+      score.finished++;
+      score.total += event.criteria.reduce((total, criterion) => total + (data.scores[criterion.key] ?? 0), 0);
+      scores.set(entry, score);
     }
     const teamData = new Map(teams.map(team => [team._id, team]));
+    const entries = rawEntries.map(row => {
+      const entry = parseEntry(row);
+      const assigned = assignmentsByEntry.get(entry.id)?.size ?? 0;
+      const score = scores.get(entry.id);
+      const finished = score?.finished ?? 0;
+      const average = score && assigned === finished ? score.total / finished : null;
+      return { ...entry, team: teamData.get(row.teamId)!.name, average, finished, assigned, rank: null as number | null };
+    });
+    const ranked = entries.flatMap(entry => entry.average === null ? [] : [entry.average]).sort((a, b) => b - a);
+    const ranks = new Map<number, number>();
+    ranked.forEach((score, index) => { if (!ranks.has(score)) ranks.set(score, index + 1); });
+    for (const entry of entries) {
+      if (entry.average !== null) entry.rank = ranks.get(entry.average)!;
+    }
     const auditActors = await all("accounts", { _id: { $in: audit.map(row => row.actor) } }, { projection: { email: 1 } });
     const emails = new Map(auditActors.map(account => [account._id, account.email]));
     view.admin = {

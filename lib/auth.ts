@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
@@ -14,18 +15,19 @@ export async function passwordHash(password: string, salt = randomBytes(16).toSt
   return salt + ":" + (await derive(password, salt, 64) as Buffer).toString("hex");
 }
 export async function verifyPassword(password: string, stored?: string) {
-  const candidate = await passwordHash(password, stored?.split(":")[0] ?? "213863f984332ccd35047ef2a738ea29");
-  return timingSafeEqual(Buffer.from(candidate), Buffer.from(stored ?? "0".repeat(candidate.length))) && !!stored;
+  const valid = stored?.match(/^([\da-f]+):[\da-f]{128}$/);
+  const candidate = await passwordHash(password, valid?.[1] ?? "213863f984332ccd35047ef2a738ea29");
+  return timingSafeEqual(Buffer.from(candidate), Buffer.from(valid?.[0] ?? "0".repeat(candidate.length))) && !!valid;
 }
 
-export async function getActor() {
+export const getActor = cache(async () => {
   const value = (await cookies()).get(cookie)?.value;
   if (!value || !/^[\da-f]{64}$/.test(value)) return undefined;
   const session = await one("sessions", { _id: hash(value), expires: { $gt: new Date() } });
   if (!session) return undefined;
   const account = await one("accounts", { _id: session.account, active: 1 }, { projection: { email: 1, role: 1, teamId: 1 } });
   return account ? { id: account._id, email: account.email, role: account.role, teamId: account.teamId } satisfies Actor : undefined;
-}
+});
 
 export async function startSession(account: string) {
   const jar = await cookies();

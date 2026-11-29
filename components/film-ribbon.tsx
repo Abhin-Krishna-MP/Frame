@@ -100,6 +100,7 @@ export function FilmRibbon() {
     const updatePortrait = () => { ribbon?.refreshPortrait(); resize(); };
     portrait.addEventListener("load", updatePortrait);
     motion.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
     canvas.addEventListener("webglcontextlost", lost);
     update();
     return () => {
@@ -108,6 +109,7 @@ export function FilmRibbon() {
       size.disconnect();
       portrait.removeEventListener("load", updatePortrait);
       motion.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeAttribute("data-ready");
       cancelAnimationFrame(frame);

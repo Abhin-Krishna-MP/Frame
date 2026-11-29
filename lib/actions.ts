@@ -164,6 +164,11 @@ export function evaluate(actor: Actor, input: unknown) {
 }
 
 export async function adminAction(action: string, actor: Actor, input: unknown) {
+  if (action === "admin-history") {
+    await assertActive(actor);
+    const body = z.object({ entry: uuid }).parse(input);
+    return (await all("revisions", { entry: body.entry }, { sort: { version: -1 } })).map(({ version, date, data }) => ({ version, date: date.toISOString(), data }));
+  }
   if (action === "admin-team-create") {
     const records = z.object({ teams: z.array(registrationBody).min(1).max(50) }).parse(input).teams;
     const hashes: string[] = [];
@@ -286,10 +291,6 @@ export async function adminAction(action: string, actor: Actor, input: unknown) 
       await insert("announcements", { _id: (last?._id ?? 0) + 1, ...body, date: new Date(now) });
       await audit(actor, "Published announcement " + body.title);
       return {};
-    }
-    if (action === "admin-history") {
-      const body = z.object({ entry: uuid }).parse(input);
-      return (await all("revisions", { entry: body.entry }, { sort: { version: -1 } })).map(({ version, date, data }) => ({ version, date: date.toISOString(), data }));
     }
     throw new Problem(404, "Action not found.");
   });

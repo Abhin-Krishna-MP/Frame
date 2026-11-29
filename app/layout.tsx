@@ -21,6 +21,6 @@ export const metadata: Metadata = {
   icons: { icon: "/frame.svg" }
 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const actor = await getActor();
-  return <html lang="en"><body><FrameShell initial={await publicEvent()} role={actor?.role}>{children}</FrameShell></body></html>;
+  const [actor, event] = await Promise.all([getActor(), publicEvent()]);
+  return <html lang="en"><body><FrameShell initial={event} role={actor?.role}>{children}</FrameShell></body></html>;
 }

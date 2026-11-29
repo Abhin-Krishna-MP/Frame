@@ -97,13 +97,30 @@ export async function entryById(id: string) {
   const row = await one("entries", { _id: id });
   return row ? parseEntry(row) : undefined;
 }
-export async function listEntries() {
-  const [entries, teams] = await Promise.all([
-    all("entries", {}, { sort: { submittedAt: -1, updatedAt: -1 } }),
-    all("teams", {}, { projection: { name: 1 } })
-  ]);
-  const names = new Map(teams.map(team => [team._id, team.name]));
-  return entries.map(row => ({ ...parseEntry(row), team: names.get(row.teamId)! }));
+export async function publicEventSummary(challengesOpen: boolean) {
+  const { models } = await db();
+  const counts = [
+    { from: "accounts", as: "teams", filter: { role: "team", active: 1, teamId: { $type: "string" } } },
+    { from: "entries", as: "submissions", filter: { submittedAt: { $ne: null } } },
+    { from: "views", as: "views", filter: {} },
+    ...(challengesOpen ? [{ from: "challenges", as: "challenges", filter: { "data.hidden": false } }] : [])
+  ];
+  type Summary = Record<"teams" | "submissions" | "views" | "challenges", { total: number }[]> & { announcements: Row<"announcements">[] };
+  const [summary] = await models.event.aggregate<Summary>([
+    { $match: { _id: 1 } },
+    ...counts.map(({ from, as, filter }) => ({
+      $lookup: { from, as, pipeline: [{ $match: filter }, { $count: "total" }] }
+    })),
+    { $lookup: { from: "announcements", as: "announcements", pipeline: [{ $sort: { _id: -1 } }, { $limit: 20 }] } },
+    { $project: { _id: 0, teams: 1, submissions: 1, views: 1, challenges: 1, announcements: 1 } }
+  ]).option({ session: context.getStore() });
+  return {
+    teams: summary.teams[0]?.total ?? 0,
+    submissions: summary.submissions[0]?.total ?? 0,
+    views: summary.views[0]?.total ?? 0,
+    challenges: summary.challenges?.[0]?.total ?? 0,
+    announcements: summary.announcements
+  };
 }
 export async function transaction<T>(work: () => Promise<T>): Promise<T> {
   const { models, connection } = await db();

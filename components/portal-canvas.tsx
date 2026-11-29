@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import type { ParticleKind, UniverseConfig } from "@/lib/universes";
-import { isReducedMotion } from "./motion";
 
 interface Spark {
   angle: number;
@@ -73,11 +72,17 @@ export function MainPortalCanvas({
     let raf = 0;
     let time = 0;
     let last = 0;
+    let width = 0;
+    let height = 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const frameInterval = matchMedia("(pointer: coarse)").matches ? 1000 / 30 : 1000 / 60;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      width = rect.width;
+      height = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, frameInterval > 20 ? 1.25 : 1.75);
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -85,8 +90,8 @@ export function MainPortalCanvas({
 
     const drawFrame = (staticMode: boolean, dt = 0.016) => {
       const { universe: u, primed: isPrimed, transitionBoost: boost } = stateRef.current;
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
+      const w = width;
+      const h = height;
       if (!w || !h) return;
 
       const [tAr, tAg, tAb] = parseRgb(u.accentRgb);
@@ -236,42 +241,44 @@ export function MainPortalCanvas({
       ctx.restore();
     };
 
+    const active = () => stateRef.current.inView && !document.hidden && !reduced.matches;
     const tick = (now: number) => {
       raf = 0;
-      const { inView: visible } = stateRef.current;
-      if (!visible || document.hidden || isReducedMotion()) {
-        last = 0;
-        drawFrame(true);
-        return;
+      if (!active()) return;
+      const elapsed = now - (last || now - frameInterval);
+      if (elapsed >= frameInterval - 1) {
+        const dt = Math.min(elapsed / 1000, 0.05);
+        last = now - Math.max(0, elapsed - frameInterval) % frameInterval;
+        time += dt;
+        drawFrame(false, dt);
       }
-      const dt = Math.min((now - (last || now - 16)) / 1000, 0.05);
-      last = now;
-      time += dt;
-      drawFrame(false, dt);
       raf = requestAnimationFrame(tick);
     };
-
+    const update = () => {
+      if (active()) {
+        if (!raf) raf = requestAnimationFrame(tick);
+      } else {
+        cancelAnimationFrame(raf);
+        raf = last = 0;
+        if (!document.hidden && stateRef.current.inView) drawFrame(true);
+      }
+    };
+    const onResize = () => {
+      resize();
+      if (!raf && !document.hidden && stateRef.current.inView) drawFrame(true);
+    };
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-
-    if (isReducedMotion()) {
-      drawFrame(true);
-    } else if (stateRef.current.inView) {
-      raf = requestAnimationFrame(tick);
-    }
-
-    const onVisibility = () => {
-      if (!document.hidden && stateRef.current.inView && !isReducedMotion() && !raf) {
-        raf = requestAnimationFrame(tick);
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
+    update();
+    const observer = new ResizeObserver(onResize);
+    observer.observe(canvas);
+    document.addEventListener("visibilitychange", update);
+    reduced.addEventListener("change", update);
 
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+      reduced.removeEventListener("change", update);
     };
   }, [inView]);
 

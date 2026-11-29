@@ -16,9 +16,9 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     if (typeof params.challenge === "string") next.set("challenge", params.challenge);
     redirect("/login?next=" + encodeURIComponent("/workspace" + (next.size ? "?" + next.toString() : "")));
   }
+  if (params.section === "ceremony" && actor.role !== "admin") notFound();
   const view = await workspace(actor);
   if (params.section === "ceremony") {
-    if (actor.role !== "admin") notFound();
     const awards: Award[] = view.admin!.event.awards.map(award => {
       const entry = view.admin!.entries.find(item => item.id === view.admin!.awards[award.key] && item.finalData);
       if (!entry) return award;

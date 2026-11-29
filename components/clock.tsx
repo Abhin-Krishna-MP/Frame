@@ -12,7 +12,7 @@ export function useServerTime() {
     const server = Date.parse(event.now);
     const baseline = performance.now();
     setTime(server);
-    const timer = window.setInterval(() => setTime(server + performance.now() - baseline), 250);
+    const timer = window.setInterval(() => setTime(server + Math.floor((performance.now() - baseline) / 1000) * 1000), 250);
     return () => clearInterval(timer);
   }, [event.now]);
   return time;
