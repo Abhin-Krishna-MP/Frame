@@ -5,6 +5,7 @@ import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./globals.css";
 import "./motion.css";
+import "./event-timeline.css";
 import "./challenge-cards.css";
 import "./multiverse.css";
 import "./cinematic-hero.css";

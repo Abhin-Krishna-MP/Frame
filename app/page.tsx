@@ -1,6 +1,6 @@
 import { Home } from "@/components/home";
-import { publicChallenges, publicEvent } from "@/lib/competition";
+import { publicChallenges } from "@/lib/competition";
 
 export default function HomePage() {
-  return <Home event={publicEvent()} challenges={publicChallenges()}/>;
+  return <Home challenges={publicChallenges()}/>;
 }

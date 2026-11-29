@@ -1,14 +1,14 @@
-import { ArrowRight, Clapperboard, CodeXml, LockKeyhole, SquarePen, Trophy, Upload, UsersRound } from "lucide-react";
-import type { Challenge, PublicEvent } from "@/lib/model";
+import { ArrowRight, LockKeyhole } from "lucide-react";
+import type { Challenge } from "@/lib/model";
 import { artwork } from "@/lib/display";
 import { HeroActions, RegistrationLink } from "./clock";
 import {
   AwardsPreviewCard,
   ChallengeCardClient,
   HomeSectionReveal,
-  PremierePreview,
-  TimelineSection
+  PremierePreview
 } from "./visual-effects";
+import { TimelineSection } from "./event-timeline";
 import { CinematicIntro } from "./cinematic-intro";
 import { CinematicScene } from "./cinematic-scene";
 import { AnimatedIcon, MagneticButton } from "./motion";
@@ -30,16 +30,7 @@ function Heading({ eyebrow, title, children }: { eyebrow: string; title: React.R
   );
 }
 
-const timelineIcons = [
-  <Clapperboard key="0" size={24} />,
-  <SquarePen key="1" size={24} />,
-  <CodeXml key="2" size={24} />,
-  <Upload key="3" size={24} />,
-  <UsersRound key="4" size={24} />,
-  <Trophy key="5" size={24} />
-];
-
-export function Home({ challenges, event }: { challenges: Challenge[]; event: PublicEvent }) {
+export function Home({ challenges }: { challenges: Challenge[] }) {
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
@@ -63,11 +54,7 @@ export function Home({ challenges, event }: { challenges: Challenge[]; event: Pu
         <MultiverseChallengeSection challenges={challenges} />
       </HomeSectionReveal>
       <HomeSectionReveal>
-        <TimelineSection
-          event={event}
-          icons={timelineIcons}
-          heading={<Heading eyebrow="The Roadmap" title="Event Timeline" />}
-        />
+        <TimelineSection />
       </HomeSectionReveal>
       <HomeSectionReveal>
         <section className="home-row showcase-section" aria-labelledby="showcase-title">

@@ -68,7 +68,7 @@ export type PublicEvent = {
   open: boolean; registration: boolean; results: boolean; challengesOpen: boolean; phase: string; now: string;
   rules: string; contact: string; minTeam: number; maxTeam: number; requireRepo: boolean;
   stats: { teams: number; submissions: number; views: number; challenges: number; prize: number };
-  milestones: { date: string; label: string }[]; awards: Award[];
+  milestones: { date: string; endDate?: string; label: string }[]; awards: Award[];
   announcements: { title: string; message: string; date: string }[];
 };
 export type Workspace = {

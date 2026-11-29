@@ -161,7 +161,7 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     await expect(page).toHaveURL(/\/$/);
     const milestone = page.locator(".milestone").first();
     await milestone.hover();
-    await expect(milestone.locator(".cin-milestone-tip")).toHaveCSS("opacity", "1");
+    await expect(milestone.locator(".roadmap-tooltip")).toHaveCSS("opacity", "1");
     const firstStat = page.locator(".stat").first();
     await firstStat.scrollIntoViewIfNeeded();
     const statBox = (await firstStat.boundingBox())!;

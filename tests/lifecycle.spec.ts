@@ -141,7 +141,14 @@ test("competition lifecycle preserves private data and enforces role and time bo
   const finished = { ...judging, galleryEnabled: true, judgingClose: date(-.5), resultsAt: date(-.25), resultsPublished: true };
   expect((await post(organiser.request, "admin-event", { event: finished, confirm: true })).status()).toBe(409);
   expect((await post(organiser.request, "admin-event", { event: { ...finished, resultsPublished: false }, confirm: true })).status()).toBe(200);
+  const roadmapPage = await page.context().newPage();
+  await roadmapPage.goto("/");
+  const winnersAct = roadmapPage.getByRole("button", { name: /Winners Announcement/ });
+  await expect(winnersAct).toContainText("Upcoming");
   expect((await post(organiser.request, "admin-event", { event: finished, confirm: true })).status()).toBe(200);
+  await roadmapPage.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(winnersAct).toHaveAttribute("aria-current", "step");
+  await roadmapPage.close();
   const result: PublicEvent = await (await stranger.get("/api/event")).json();
   expect(result.awards[0].project?.title).toBe("Flight Ledger II");
   const results: Workspace = await (await organiser.request.get("/api/workspace")).json();

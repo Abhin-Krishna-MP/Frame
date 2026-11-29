@@ -48,8 +48,8 @@ export function publicEvent(): PublicEvent {
     },
     milestones: [
       { date: event.registrationOpen, label: "Registration Open" }, { date: event.revealAt, label: "Challenge Reveal" },
-      { date: event.developmentAt, label: "Development Phase" }, { date: event.deadline, label: "Submission Deadline" },
-      { date: event.judgingAt, label: "Judging & Evaluation" }, { date: event.resultsAt, label: "Winners Announcement" }
+      { date: event.developmentAt, endDate: event.deadline, label: "Development Phase" }, { date: event.deadline, label: "Submission Deadline" },
+      { date: event.judgingAt, endDate: event.judgingClose, label: "Judging & Evaluation" }, { date: event.resultsAt, label: "Winners Announcement" }
     ],
     awards: event.awards.map(award => ({ ...award, project: published.find(project => project.id === winners.find(winner => winner.key === award.key)?.entry) })),
     announcements: all("SELECT title,message,date FROM announcements ORDER BY id DESC LIMIT 20")
