@@ -15,8 +15,8 @@ const titles: Record<string, string> = { challenges: "Challenges", gallery: "The
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [section, name] = (await params).page;
-  if (section === "challenges" && name) return { title: publicChallenges().find(challenge => challenge.slug === name)?.name || "Challenge" };
-  if (section === "gallery" && name) return { title: publicProject(name)?.title || "Project Gallery" };
+  if (section === "challenges" && name) return { title: (await publicChallenges()).find(challenge => challenge.slug === name)?.name || "Challenge" };
+  if (section === "gallery" && name) return { title: (await publicProject(name))?.title || "Project Gallery" };
   return { title: titles[section] || "Page unavailable" };
 }
 
@@ -31,7 +31,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
     return <AccountForm register={section === "register"} next={next}/>;
   }
   if (section === "challenges") {
-    const challenges = publicChallenges();
+    const challenges = await publicChallenges();
     if (detail) {
       const challengeIndex = challenges.findIndex(item => item.slug === detail);
       const challenge = challengeIndex >= 0 ? challenges[challengeIndex] : undefined;
@@ -59,8 +59,8 @@ export default async function PublicPage({ params, searchParams }: Props) {
     </div>;
   }
   if (section === "gallery") {
-    if (!detail) return <div className="inner-page"><Gallery initial={publicProjects()}/></div>;
-    const project = publicProject(detail);
+    if (!detail) return <div className="inner-page"><Gallery initial={await publicProjects()}/></div>;
+    const project = await publicProject(detail);
     if (!project) notFound();
     return <div className="inner-page"><TrackView id={project.id}/><Link href="/gallery" className="text-link"><AnimatedIcon motion="left"><ChevronLeft size={16}/></AnimatedIcon> Back to the premiere</Link>
       <header className="page-heading"><p className="eyebrow">{project.universe} · {project.team}</p><h1>{project.title}</h1><Tags values={project.technologies}/>
@@ -100,7 +100,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
   }
   if (section === "awards" && (!detail || detail === "ceremony")) return <div className="inner-page">{detail ? <Ceremony/> : <Awards/>}</div>;
   if ((section === "rules" || section === "faq") && !detail) {
-    const event = publicEvent();
+    const event = await publicEvent();
     return <div className="inner-page"><header className="page-heading"><p className="eyebrow">Competition Guide</p><h1>{titles[section]}.</h1></header>
       <RevealOnScroll>
         {section === "rules" ? (

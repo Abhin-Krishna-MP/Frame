@@ -1,11 +1,15 @@
+import { Readable } from "node:stream";
 import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { z } from "zod";
-import { adminAction, demand, evaluate, login, Problem, rate, register, requireRole, teamAction } from "@/lib/actions";
+import { adminAction, assertActive, demand, evaluate, login, Problem, rate, register, requireRole, teamAction } from "@/lib/actions";
 import { clientKey, endSession, getActor, validOrigin } from "@/lib/auth";
-import { getTeam, mediaReference, publicChallenges, publicEvent, publicProject, publicProjects, teamWritable, workspace } from "@/lib/competition";
-import { all, config, count, entryById, one, run, transaction } from "@/lib/db";
+import { canViewMedia, getTeam, publicEvent, publicGallery, publicProject, teamWritable, workspace } from "@/lib/competition";
+import { config, count, db, exists, insert, one, readSnapshot, transaction, update } from "@/lib/db";
+import { blobId, storeImage, streamImage } from "@/lib/media";
+import { databaseError } from "@/lib/mongodb";
+import { duplicateKey } from "@/lib/mongo-models";
 import type { Actor } from "@/lib/model";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +23,7 @@ function failure(error: unknown) {
     const issue = error.issues[0];
     return json({ error: `${issue.path.join(".") || "Input"}: ${issue.message}` }, 400);
   }
-  console.error("FRAME request failed", error);
+  console.error("FRAME request failed", databaseError(error));
   return json({ error: "FRAME could not complete this request." }, 500);
 }
 
@@ -27,28 +31,23 @@ export async function GET(_request: Request, context: Context) {
   try {
     const [action, id, extra] = (await context.params).action;
     demand(!extra, "Not found.", 404);
-    if (action === "event" && !id) return json(publicEvent());
+    if (action === "event" && !id) return json(await publicEvent());
     if (action === "gallery") {
-      if (!id) return json({ open: publicEvent().galleryOpen, projects: publicProjects() });
-      const project = publicProject(id);
+      if (!id) return json(await publicGallery());
+      const project = await publicProject(id);
       demand(project, "Project not found.", 404);
       return json(project);
     }
-    const actor = await getActor();
-    if (action === "workspace" && !id) return json(workspace(requireRole(actor)));
+    if (action === "workspace" && !id) return json(await workspace(requireRole(await getActor())));
     if (action === "media" && id) {
       demand(z.uuid().safeParse(id).success, "Artwork not found.", 404);
-      const image = one<{ owner: string; bytes: Uint8Array }>("SELECT owner,bytes FROM media WHERE id=?", id);
-      demand(image, "Artwork not found.", 404);
-      const canView = image.owner === actor?.id || actor?.role === "admin" ||
-        publicChallenges().some(challenge => challenge.art === "/api/media/" + id) ||
-        publicProjects().some(project => mediaReference(project, id)) ||
-        (actor?.role === "judge" && all<{ entry: string }>("SELECT entry FROM assignments WHERE judge=?", actor.id).some(({ entry }) => {
-          const final = entryById(entry)?.finalData;
-          return final && mediaReference(final, id);
-        }));
-      demand(canView, "Artwork not found.", 404);
-      return new Response(Buffer.from(image.bytes), { headers: { ...noStore, "Content-Type": "image/webp", "Content-Disposition": "inline" } });
+      const allowed = await readSnapshot(async () => {
+        const image = await one("media", { _id: id });
+        return image && await canViewMedia(id, image.owner, await getActor());
+      });
+      demand(allowed, "Artwork not found.", 404);
+      const stream = Readable.toWeb(streamImage(await db(), id)) as ReadableStream<Uint8Array<ArrayBuffer>>;
+      return new Response(stream, { headers: { ...noStore, "Content-Type": "image/webp", "Content-Disposition": "inline" } });
     }
     throw new Problem(404, "Not found.");
   } catch (error) { return failure(error); }
@@ -56,8 +55,8 @@ export async function GET(_request: Request, context: Context) {
 
 async function upload(request: Request, actor: Actor) {
   demand(actor.role === "admin" || actor.role === "team", "Upload is restricted.", 403);
-  const team = actor.teamId ? getTeam(actor.teamId) : undefined;
-  if (actor.role === "team") demand(team && teamWritable(config(), team), "The submission window is closed.", 409);
+  const team = actor.teamId ? await getTeam(actor.teamId) : undefined;
+  if (actor.role === "team") demand(team && teamWritable(await config(), team), "The submission window is closed.", 409);
   const length = Number(request.headers.get("content-length"));
   demand(length > 0 && length <= 8 * 1024 * 1024 + 4096, "Upload an image smaller than 8 MB.", 413);
   let form: FormData;
@@ -77,13 +76,26 @@ async function upload(request: Request, actor: Actor) {
     if (error instanceof Problem) throw error;
     throw new Problem(400, "The image could not be decoded.");
   }
-  return transaction(() => {
-    if (team) demand(teamWritable(config(), getTeam(team.id)!), "The submission window is closed.", 409);
-    demand(count("SELECT count(*) n FROM media WHERE owner=?", actor.id) < (actor.role === "admin" ? 500 : 60), "This account has reached its upload allowance.", 409);
-    const id = randomUUID();
-    run("INSERT INTO media VALUES (?,?,?,?)", id, actor.id, bytes, new Date().toISOString());
-    return { id };
-  });
+  const id = randomUUID();
+  const store = await db();
+  const checkAllowance = async () => {
+    await assertActive(actor);
+    if (team) demand(teamWritable(await config(), (await getTeam(team.id))!), "The submission window is closed.", 409);
+    demand(await count("media", { owner: actor.id }) < (actor.role === "admin" ? 500 : 60), "This account has reached its upload allowance.", 409);
+  };
+  await checkAllowance();
+  try {
+    await storeImage(store, id, bytes);
+    await transaction(async () => {
+      await checkAllowance();
+      await insert("media", { _id: id, owner: actor.id, createdAt: new Date() });
+    });
+  } catch (error) {
+    // A failed commit can have an unknown outcome. Keep bytes unless rejection is definitive.
+    if (error instanceof Problem) await store.bucket.delete(blobId(id)).catch(() => {});
+    throw error;
+  }
+  return { id };
 }
 
 export async function POST(request: Request, context: Context) {
@@ -116,22 +128,26 @@ export async function POST(request: Request, context: Context) {
     if (action === "register") return json(await register(input, client), 201);
     if (action === "view") {
       const { id, visitor } = z.object({ id: z.uuid(), visitor: z.uuid() }).parse(input);
-      if (publicProject(id)) {
-        const day = new Date().toISOString().slice(0, 10);
-        const key = createHash("sha256").update(visitor + day).digest("hex");
-        if (!one("SELECT 1 FROM views WHERE project=? AND visitor=? AND day=?", id, key, day)) {
-          rate("analytics:" + client, 180, 60_000);
-          run("INSERT OR IGNORE INTO views VALUES (?,?,?)", id, key, day);
+      if (await publicProject(id)) {
+        const utcDay = new Date().toISOString().slice(0, 10);
+        const day = new Date(utcDay);
+        const key = createHash("sha256").update(visitor + utcDay).digest("hex");
+        const view = { project: id, visitor: key, day };
+        if (!await exists("views", view)) {
+          await rate("analytics:" + client, 180, 60_000);
+          await update("views", view, view, true).catch(error => {
+            if (!duplicateKey(error)) throw error;
+          });
         }
       }
       return json({});
     }
     if (action === "logout") { await endSession(); return json({}); }
     const actor = requireRole(await getActor());
-    rate("account:" + actor.id, 100, 60_000);
+    await rate("account:" + actor.id, 100, 60_000);
     if (action === "media") return json(await upload(request, actor), 201);
-    if (action === "team" || action === "choose" || action === "submission") return json(teamAction(action, requireRole(actor, "team"), input));
-    if (action === "evaluation") return json(evaluate(requireRole(actor, "judge"), input));
+    if (action === "team" || action === "choose" || action === "submission") return json(await teamAction(action, requireRole(actor, "team"), input));
+    if (action === "evaluation") return json(await evaluate(requireRole(actor, "judge"), input));
     if (action.startsWith("admin-")) return json(await adminAction(action, requireRole(actor, "admin"), input));
     throw new Problem(404, "Not found.");
   } catch (error) { return failure(error); }

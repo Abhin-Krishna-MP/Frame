@@ -22,5 +22,5 @@ export const metadata: Metadata = {
 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const actor = await getActor();
-  return <html lang="en"><body><FrameShell initial={publicEvent()} role={actor?.role}>{children}</FrameShell></body></html>;
+  return <html lang="en"><body><FrameShell initial={await publicEvent()} role={actor?.role}>{children}</FrameShell></body></html>;
 }

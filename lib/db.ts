@@ -1,88 +1,122 @@
-import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { InferSchemaType, QueryFilter, Model, mongo } from "mongoose";
 import { challenges, defaultEvent } from "./seed";
-import type { Challenge, Entry, Event } from "./model";
+import { eventFromMongo, eventToMongo } from "./mongo-models";
+import { connectMongo, prepareMongo, type MongoStore } from "./mongodb";
+import type { Entry } from "./model";
 
-const globals = globalThis as typeof globalThis & { frameDb?: DatabaseSync };
+const globals = globalThis as typeof globalThis & { frameMongo?: Promise<MongoStore> };
+const context = new AsyncLocalStorage<mongo.ClientSession>();
+
+async function openStore() {
+  const store = await connectMongo();
+  try {
+    const { models } = store;
+    if (await models.migration.exists({ _id: "sqlite", verified: false })) throw new Error("Complete the SQLite import before starting FRAME.");
+    if (!await models.event.exists({ _id: 1 })) {
+      if (process.env.FRAME_MONGODB_INIT !== "seed") throw new Error("Initialize the MongoDB database before starting FRAME.");
+      const collections = await store.connection.db!.listCollections({}, { nameOnly: true }).toArray();
+      if (collections.some(collection => !collection.name.startsWith("system."))
+        && (await Promise.all(collections.filter(collection => !collection.name.startsWith("system."))
+          .map(collection => store.connection.db!.collection(collection.name).findOne({}, { projection: { _id: 1 } })))).some(Boolean)) {
+        throw new Error("Seeding requires an empty MongoDB database.");
+      }
+      await prepareMongo(store);
+      await store.connection.transaction(async session => {
+        await models.event.create([{ _id: 1, data: eventToMongo(defaultEvent()) }], { session });
+        await models.challenges.insertMany(challenges.map(data => ({ _id: data.slug, data })), { session });
+      }).catch(async error => {
+        // A second worker can finish the same explicit first-run seed.
+        if (!await models.event.exists({ _id: 1 })) throw error;
+      });
+    }
+    return store;
+  } catch (error) {
+    await store.connection.destroy().catch(() => {});
+    throw error;
+  }
+}
 
 export function db() {
-  if (globals.frameDb) return globals.frameDb;
-  const path = resolve(/* turbopackIgnore: true */ process.env.FRAME_DB_PATH || "data/frame.sqlite");
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  const connection = new DatabaseSync(path);
-  connection.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
-    PRAGMA busy_timeout = 5000;
-    CREATE TABLE IF NOT EXISTS event (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS challenges (slug TEXT PRIMARY KEY, data TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS teams (id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE, data TEXT NOT NULL, selected TEXT REFERENCES challenges(slug), exceptionUntil TEXT);
-    CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE UNIQUE, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','judge','team')), teamId TEXT UNIQUE REFERENCES teams(id), active INTEGER NOT NULL DEFAULT 1);
-    CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, teamId TEXT NOT NULL UNIQUE REFERENCES teams(id), data TEXT NOT NULL, finalData TEXT, submittedAt TEXT, updatedAt TEXT NOT NULL, visible INTEGER NOT NULL DEFAULT 1);
-    CREATE TABLE IF NOT EXISTS revisions (entry TEXT NOT NULL REFERENCES entries(id), version INTEGER NOT NULL, data TEXT NOT NULL, date TEXT NOT NULL, PRIMARY KEY(entry,version));
-    CREATE TABLE IF NOT EXISTS assignments (judge TEXT NOT NULL REFERENCES accounts(id), entry TEXT NOT NULL REFERENCES entries(id), PRIMARY KEY(judge,entry));
-    CREATE TABLE IF NOT EXISTS evaluations (judge TEXT NOT NULL, entry TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(judge,entry), FOREIGN KEY(judge,entry) REFERENCES assignments(judge,entry) ON DELETE CASCADE);
-    CREATE TABLE IF NOT EXISTS winners (key TEXT PRIMARY KEY, entry TEXT NOT NULL REFERENCES entries(id));
-    CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES accounts(id), bytes BLOB NOT NULL, createdAt TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY, title TEXT NOT NULL, message TEXT NOT NULL, date TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, actor TEXT NOT NULL REFERENCES accounts(id), message TEXT NOT NULL, date TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS views (project TEXT NOT NULL, visitor TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY(project,visitor,day));
-    CREATE TABLE IF NOT EXISTS rate (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
-    CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
-    CREATE INDEX IF NOT EXISTS rate_expiry ON rate(expires);
-    CREATE INDEX IF NOT EXISTS entries_public ON entries(visible,submittedAt);
-  `);
-  connection.exec("BEGIN IMMEDIATE");
-  try {
-    if (!connection.prepare("SELECT 1 FROM event").get()) {
-      connection.prepare("INSERT INTO event VALUES (1, ?)").run(JSON.stringify(defaultEvent()));
-      const insert = connection.prepare("INSERT INTO challenges VALUES (?, ?)");
-      for (const challenge of challenges) insert.run(challenge.slug, JSON.stringify(challenge));
-    }
-    connection.exec("COMMIT");
-  } catch (error) {
-    connection.exec("ROLLBACK");
-    connection.close();
+  return globals.frameMongo ??= openStore().catch(error => {
+    delete globals.frameMongo;
     throw error;
-  }
-  globals.frameDb = connection;
-  return connection;
+  });
+}
+export async function closeDb() {
+  if (globals.frameMongo) await (await globals.frameMongo).connection.destroy();
+  delete globals.frameMongo;
 }
 
-type Sql = string | number | null | Uint8Array;
-export function one<T>(sql: string, ...values: Sql[]) {
-  const row = db().prepare(sql).get(...values);
-  return row ? { ...row } as T : undefined;
+type Models = MongoStore["models"];
+type Collection = keyof Models;
+export type Row<T extends Collection> = InferSchemaType<Models[T]["schema"]>;
+type Filter<T extends Collection> = QueryFilter<Row<T>>;
+type Projection = Record<string, 0 | 1>;
+type ReadOptions = { sort?: Record<string, 1 | -1>; limit?: number; projection?: Projection };
+async function collection<T extends Collection>(name: T) {
+  return (await db()).models[name] as unknown as Model<Row<T>>;
 }
-export const all = <T>(sql: string, ...values: Sql[]) => db().prepare(sql).all(...values).map(row => ({ ...row } as T));
-export const run = (sql: string, ...values: Sql[]) => db().prepare(sql).run(...values);
-export const count = (sql: string, ...values: Sql[]) => one<{ n: number }>(sql, ...values)?.n ?? 0;
-export const json = <T>(value: string) => JSON.parse(value) as T;
-export const encode = JSON.stringify;
-export const config = () => json<Event>(one<{data:string}>("SELECT data FROM event WHERE id=1")!.data);
-export const listChallenges = () => all<{ data: string }>("SELECT data FROM challenges").map(row => json<Challenge>(row.data)).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-type EntryRow = Omit<Entry, "data" | "finalData"> & { data: string; finalData: string | null };
-export const parseEntry = (row: EntryRow): Entry => ({ ...row, data: json(row.data), finalData: row.finalData ? json(row.finalData) : null });
-export const entryFor = (team: string) => {
-  const row = one<EntryRow>("SELECT * FROM entries WHERE teamId=?", team);
+export async function one<T extends Collection>(name: T, filter: Filter<T>, options: ReadOptions = {}): Promise<Row<T> | null> {
+  return (await collection(name)).findOne(filter, options.projection, { sort: options.sort, session: context.getStore() }).lean<Row<T>>().exec();
+}
+export async function all<T extends Collection>(name: T, filter: Filter<T> = {}, options: ReadOptions = {}): Promise<Row<T>[]> {
+  return (await collection(name)).find(filter, options.projection, { sort: options.sort, limit: options.limit, session: context.getStore() }).lean<Row<T>[]>().exec();
+}
+export async function exists<T extends Collection>(name: T, filter: Filter<T>) {
+  return !!await (await collection(name)).exists(filter).session(context.getStore() ?? null);
+}
+export async function count<T extends Collection>(name: T, filter: Filter<T> = {}) {
+  return (await collection(name)).countDocuments(filter).session(context.getStore() ?? null).exec();
+}
+export async function insert<T extends Collection>(name: T, values: Partial<Row<T>>) {
+  const Model = await collection(name);
+  await new Model(values).save({ session: context.getStore() });
+}
+export async function update<T extends Collection>(name: T, filter: Filter<T>, values: Partial<Row<T>>, upsert = false) {
+  return (await collection(name)).updateOne(filter, { $set: values }, { upsert, runValidators: true, session: context.getStore() }).exec();
+}
+export async function remove<T extends Collection>(name: T, filter: Filter<T>) {
+  await (await collection(name)).deleteMany(filter, { session: context.getStore() }).exec();
+}
+export async function config() {
+  return eventFromMongo((await one("event", { _id: 1 }))!.data);
+}
+export async function listChallenges() {
+  return (await all("challenges")).map(row => row.data).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+}
+export function parseEntry(row: Row<"entries">): Entry {
+  const { _id, teamId, visible, data, finalData, submittedAt, updatedAt } = row;
+  return { id: _id, teamId, data, finalData, submittedAt: submittedAt?.toISOString() ?? null, updatedAt: updatedAt.toISOString(), visible };
+}
+export async function entryFor(teamId: string) {
+  const row = await one("entries", { teamId });
   return row ? parseEntry(row) : undefined;
-};
-export const entryById = (id: string) => {
-  const row = one<EntryRow>("SELECT * FROM entries WHERE id=?", id);
+}
+export async function entryById(id: string) {
+  const row = await one("entries", { _id: id });
   return row ? parseEntry(row) : undefined;
-};
-export const listEntries = () => all<EntryRow & { team: string }>("SELECT entries.*, teams.name AS team FROM entries JOIN teams ON teams.id=entries.teamId ORDER BY submittedAt DESC, updatedAt DESC").map(row => ({ ...parseEntry(row), team: row.team }));
-export function transaction<T>(work: () => T): T {
-  const connection = db();
-  connection.exec("BEGIN IMMEDIATE");
-  try {
-    const result = work();
-    connection.exec("COMMIT");
-    return result;
-  } catch (error) {
-    connection.exec("ROLLBACK");
-    throw error;
-  }
+}
+export async function listEntries() {
+  const [entries, teams] = await Promise.all([
+    all("entries", {}, { sort: { submittedAt: -1, updatedAt: -1 } }),
+    all("teams", {}, { projection: { name: 1 } })
+  ]);
+  const names = new Map(teams.map(team => [team._id, team.name]));
+  return entries.map(row => ({ ...parseEntry(row), team: names.get(row.teamId)! }));
+}
+export async function transaction<T>(work: () => Promise<T>): Promise<T> {
+  const { models, connection } = await db();
+  return connection.transaction(async session => {
+    // Recreate SQLite's write ordering for multi-document changes and event gates.
+    await models.event.updateOne({ _id: 1 }, { $inc: { writeVersion: 1 } }, { session });
+    return context.run(session, work);
+  }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });
+}
+
+// Public visibility gates and the records they protect must come from the same snapshot.
+export async function readSnapshot<T>(work: () => Promise<T>): Promise<T> {
+  if (context.getStore()) return work();
+  const { connection } = await db();
+  return connection.transaction(session => context.run(session, work), { readConcern: { level: "snapshot" } });
 }
