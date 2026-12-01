@@ -7,6 +7,7 @@
   --line: #ffffff26;
   --serif: "Playfair Display Variable", Georgia, serif;
   --sans: "Inter Variable", Arial, sans-serif;
+  --topbar-height: clamp(54px, 3.7vw, 68px);
   --gutter: clamp(24px, 2.5vw, 48px);
   --row-title: clamp(185px, 13.1vw, 253px);
 }
@@ -33,7 +34,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .brand strong span { color: var(--gold-light); }
 
 .site { min-height: 100vh; min-width: 0; background: radial-gradient(ellipse at 26% 81%, #24242788, transparent 70%), radial-gradient(ellipse at 92% 91%, #1f2a35, transparent 39%), #0d1319; }
-.topbar { position: sticky; top: 0; z-index: 12; min-height: clamp(54px, 3.7vw, 68px); display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: clamp(12px,2vw,28px); padding: 5px clamp(12px,2vw,32px); background: radial-gradient(ellipse at 50% 125%, #74503544, transparent 59%), #0a0f13; border-bottom: 1px solid #97633b61; }
+.topbar { position: sticky; top: 0; z-index: 12; min-height: var(--topbar-height); display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: clamp(12px,2vw,28px); padding: 5px clamp(12px,2vw,32px); background: radial-gradient(ellipse at 50% 125%, #74503544, transparent 59%), #0a0f13; border-bottom: 1px solid #97633b61; }
 .topbar-start, .top-actions { display: flex; align-items: center; gap: clamp(8px,1vw,16px); }
 .icon-button.navigation-toggle { padding-inline: 9px; gap: 6px; min-height: 40px; color: var(--gold-light); border: 1px solid #d4aa6559; background: #ffffff08; }
 .navigation-toggle span { font-size: 12px; font-weight: 550; }
@@ -92,7 +93,6 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .countdown span { margin-top: 3px; font-size: 8px; text-transform: uppercase; }
 .hero-deadline .submit { margin-top: 15px; min-width: 181px; border-radius: 22px; text-shadow: none; justify-content: space-between; }
 
-.home-row { display: grid; grid-template-columns: var(--row-title) minmax(0,1fr); gap: clamp(12px,1vw,20px); padding-left: var(--gutter); padding-right: 10px; position: relative; }
 .section-heading { align-self: center; }
 .section-heading h2 { font-size: clamp(25px,1.85vw,37px); font-weight: 560; letter-spacing: -.036em; margin-top: 6px; line-height: 1.03; }
 .section-heading > div > p { margin-top: 11px; color: #f2efef; font-size: clamp(10px,.675vw,13px); line-height: 1.32; max-width: 218px; }
@@ -248,13 +248,14 @@ input[readonly], input:disabled, textarea:disabled, select:disabled { opacity: .
   .awards-preview { background-position: 57% center; }
 }
 @media (max-width: 900px) {
+  :root { --topbar-height: 84px; }
   .topbar { --menu-clearance: 115px; grid-template-columns: 1fr auto; gap: 4px 10px; }
   .top-actions { grid-column: 2; grid-row: 1; }
   .statistics { grid-column: 1 / -1; grid-row: 2; }
   .stat { flex-basis: 0; }
 }
 @media (max-width: 760px) {
-  :root { --gutter: 17px; }
+  :root { --topbar-height: 96px; --gutter: 17px; }
   .topbar { padding-block: 6px; }
   .top-actions .icon-button { min-width: 26px; }
   .top-actions .icon-button svg { width: 15px; }
@@ -276,7 +277,6 @@ input[readonly], input:disabled, textarea:disabled, select:disabled { opacity: .
   .hero-deadline .countdown > div { min-height: 37px; width: 48px; }
   .hero-deadline .countdown b { font-size: 17px; }
   .hero-deadline .countdown span { font-size: 7px; }
-  .home-row { grid-template-columns: minmax(0,1fr); padding: 18px var(--gutter); gap: 12px; }
   .section-heading h2 { margin-top: 3px; font-size: 27px; }
   .section-heading h2 br { display: none; }
   .section-heading h2 br::after { content: " "; }

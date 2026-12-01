@@ -10,6 +10,7 @@ import "./challenge-cards.css";
 import "./multiverse.css";
 import "./cinematic-hero.css";
 import "./cinematic-intro.css";
+import "./home-scenes.css";
 import { FrameShell } from "@/components/shell";
 import { getActor } from "@/lib/auth";
 import { publicEvent } from "@/lib/competition";

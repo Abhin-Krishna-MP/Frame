@@ -209,8 +209,6 @@ body[data-frame-opening] .topbar { animation: opening-panel .50s 2.39s ease-out 
 body[data-frame-opening] .hero-copy h1 { animation: opening-type .39s 2.52s ease-out backwards; }
 body[data-frame-opening] .hero-copy > :not(h1),
 body[data-frame-opening] .hero-deadline { animation: opening-panel .32s 2.66s ease-out backwards; }
-body[data-frame-opening] #main > .home-row { animation: opening-panel .42s 2.48s ease-out backwards; }
-body[data-frame-opening] #main > .home-row:nth-of-type(n + 3) { animation-delay: 2.57s; }
 @keyframes opening-panel { from { opacity: 0; transform: translate3d(0,8px,0); } to { opacity: 1; transform: none; } }
 @keyframes opening-type {
   from { clip-path: inset(100% 0 0); transform: translate3d(0,10px,0); }

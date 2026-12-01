@@ -6,6 +6,16 @@ for (const [width, height] of [[1920,1080], [1648,928], [1536,864], [1440,900], 
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/");
+    const panels = page.locator(".home-scenes :is(.hero, .mv-section, .roadmap-section, .showcase-section)");
+    await expect(panels).toHaveCount(4);
+    const viewportLayout = await panels.evaluateAll(elements => {
+      const topbarHeight = document.querySelector(".topbar")!.getBoundingClientRect().height;
+      return elements.map(element => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, width: rect.width, fitsScreen: rect.height + 1 >= window.innerHeight - topbarHeight };
+      });
+    });
+    expect(viewportLayout).toEqual(Array.from({ length: 4 }, () => ({ left: 0, width, fitsScreen: true })));
     const title = page.getByRole("heading", { name: "Every Universe. A New Possibility." });
     await expect(title).toBeVisible();
     const scene = page.locator(".cinematic-scene");

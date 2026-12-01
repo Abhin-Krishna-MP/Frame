@@ -127,19 +127,19 @@ export function CinematicScene() {
 
   return <div className="cinematic-scene" ref={scene} aria-hidden="true">
     <div className="cinematic-landscape">
-      <SceneImage layer="landscape" sizes="89vw"/>
+      <SceneImage layer="landscape" sizes="100vw"/>
     </div>
     <div className="cinematic-glow"/>
     <div className="cinematic-film">
       <div className="cinematic-film-parallax">
         <div className="cinematic-film-reveal">
-          <SceneImage layer="filmstrip" sizes="(max-width: 760px) 96vw, (max-width: 1000px) 58vw, 53vw" ambient="cinematic-film-float"/>
+          <SceneImage layer="filmstrip" sizes="(max-width: 760px) 96vw, (max-width: 1000px) 65vw, (max-width: 1450px) 58vw, 61vw" ambient="cinematic-film-float"/>
         </div>
       </div>
     </div>
     <Dust/>
     <div className="cinematic-director">
-      <SceneImage layer="director" sizes="(max-width: 760px) 42vw, (max-width: 1000px) 23vw, 17vw"/>
+      <SceneImage layer="director" sizes="(max-width: 760px) 42vw, (max-width: 1000px) 25vw, 22vw"/>
     </div>
     <FilmRibbon/>
     <Dust near/>

@@ -32,7 +32,7 @@ function Heading({ eyebrow, title, children }: { eyebrow: string; title: React.R
 
 export function Home({ challenges }: { challenges: Challenge[] }) {
   return (
-    <>
+    <div className="home-scenes">
       <section className="hero" aria-labelledby="hero-title">
         <CinematicIntro />
         <CinematicScene />
@@ -57,7 +57,7 @@ export function Home({ challenges }: { challenges: Challenge[] }) {
         <TimelineSection />
       </HomeSectionReveal>
       <HomeSectionReveal>
-        <section className="home-row showcase-section" aria-labelledby="showcase-title">
+        <section className="showcase-section" aria-labelledby="showcase-title">
           <Heading eyebrow="The Showcase" title={<span id="showcase-title">Project Gallery</span>}>
             <p>Explore all submitted projects once the submission window closes.</p>
           </Heading>
@@ -67,6 +67,6 @@ export function Home({ challenges }: { challenges: Challenge[] }) {
           </div>
         </section>
       </HomeSectionReveal>
-    </>
+    </div>
   );
 }
