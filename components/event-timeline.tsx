@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { CalendarDays, Check, CodeXml, SquarePen, Trophy, Upload, UsersRound, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, CodeXml, Play, SquarePen, Trophy, Upload, UsersRound, X } from "lucide-react";
 import { formatDate } from "@/lib/display";
 import type { PublicEvent } from "@/lib/model";
 import { useEvent } from "./shell";
@@ -192,7 +192,12 @@ export function TimelineSection() {
                 onPointerLeave={() => setHovered(null)} onFocus={() => setHovered(i)} onBlur={() => setHovered(null)}>
                 <span className="roadmap-hinge"><span>ACT {String(i + 1).padStart(2, "0")}</span></span>
                 <span className="roadmap-board">
-                  <span className="roadmap-status">{status === "completed" && <Check size={11} aria-hidden="true"/>}{statusText}</span>
+                  <span className="roadmap-status">
+                    {status === "completed" && <Check size={11} aria-hidden="true"/>}
+                    {status === "current" && <Play className="roadmap-status-stage-icon" size={11} aria-hidden="true"/>}
+                    {status === "upcoming" && <Clock3 className="roadmap-status-stage-icon" size={11} aria-hidden="true"/>}
+                    {statusText}
+                  </span>
                   <Icon className="roadmap-icon" aria-hidden="true"/>
                   <strong>{label}</strong>
                   <span className="roadmap-board-date"><CalendarDays size={12} aria-hidden="true"/>

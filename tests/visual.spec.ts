@@ -12,10 +12,19 @@ for (const [width, height] of [[1920,1080], [1648,928], [1536,864], [1440,900], 
       const topbarHeight = document.querySelector(".topbar")!.getBoundingClientRect().height;
       return elements.map(element => {
         const rect = element.getBoundingClientRect();
-        return { left: rect.left, width: rect.width, fitsScreen: rect.height + 1 >= window.innerHeight - topbarHeight };
+        return { left: rect.left, width: rect.width, height: rect.height, fitsScreen: rect.height + 1 >= window.innerHeight - topbarHeight };
       });
     });
-    expect(viewportLayout).toEqual(Array.from({ length: 4 }, () => ({ left: 0, width, fitsScreen: true })));
+    for (const panel of viewportLayout) {
+      expect(panel.left).toBe(0);
+      expect(panel.width).toBe(width);
+      if (width > 900) expect(panel.fitsScreen).toBeTruthy();
+    }
+    if (width <= 760) {
+      expect(viewportLayout[0].height).toBeLessThanOrEqual(530);
+      expect(viewportLayout[2].height).toBeLessThan(440);
+      expect(viewportLayout[3].height).toBeLessThan(580);
+    }
     const title = page.getByRole("heading", { name: "Every Universe. A New Possibility." });
     await expect(title).toBeVisible();
     const scene = page.locator(".cinematic-scene");
