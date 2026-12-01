@@ -139,7 +139,7 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
       Math.abs(targetPx - px) +
       Math.abs(targetPy - py);
 
-    if (remaining > 0.003 || hovering) {
+    if (remaining > 0.003) {
       raf = requestAnimationFrame(step);
     } else {
       nx = targetNx;
@@ -162,13 +162,8 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
     targetPy = ry;
     targetNx = rx * 2 - 1;
     targetNy = ry * 2 - 1;
-    if (!raf) raf = requestAnimationFrame(step);
-  };
-
-  const onEnter = (event: PointerEvent) => {
-    if (!canAnimate() || event.pointerType !== "mouse") return;
     hovering = true;
-    updatePointer(event);
+    if (!raf) raf = requestAnimationFrame(step);
   };
 
   const onLeave = () => {
@@ -180,14 +175,14 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
     }
   };
 
-  element.addEventListener("pointerenter", onEnter, { passive: true });
+  element.addEventListener("pointerenter", updatePointer, { passive: true });
   element.addEventListener("pointermove", updatePointer, { passive: true });
   element.addEventListener("pointerleave", onLeave, { passive: true });
   element.addEventListener("pointercancel", onLeave, { passive: true });
 
   return () => {
     cancelAnimationFrame(raf);
-    element.removeEventListener("pointerenter", onEnter);
+    element.removeEventListener("pointerenter", updatePointer);
     element.removeEventListener("pointermove", updatePointer);
     element.removeEventListener("pointerleave", onLeave);
     element.removeEventListener("pointercancel", onLeave);

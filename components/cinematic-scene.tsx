@@ -130,6 +130,11 @@ export function CinematicScene() {
       <SceneImage layer="landscape" sizes="100vw"/>
     </div>
     <div className="cinematic-glow"/>
+    <div className="cinematic-horizon">
+      <span className="cinematic-rays"/>
+      <span className="cinematic-lens-flare"/>
+    </div>
+    <div className="cinematic-starfield"><i/><i/></div>
     <div className="cinematic-film">
       <div className="cinematic-film-parallax">
         <div className="cinematic-film-reveal">

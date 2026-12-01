@@ -81,3 +81,27 @@
     background-size: auto, auto 100%;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .showcase-grid :is(.gallery-preview, .awards-preview)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: linear-gradient(112deg, transparent 27%, #f5be5d10 42%, #ffe2a543 51%, transparent 66%);
+    transform: translateX(-110%);
+    pointer-events: none;
+  }
+
+  .cin-reveal[data-revealed] .showcase-grid :is(.gallery-preview, .awards-preview)::after {
+    animation: showcase-light-sweep 1.05s .2s cubic-bezier(.23,.65,.29,1) both;
+  }
+
+  .cin-reveal[data-revealed] .showcase-grid .awards-preview::after { animation-delay: .38s; }
+
+  @keyframes showcase-light-sweep {
+    from { opacity: 0; transform: translateX(-110%); }
+    37% { opacity: 1; }
+    to { opacity: 0; transform: translateX(110%); }
+  }
+}

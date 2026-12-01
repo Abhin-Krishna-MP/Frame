@@ -693,6 +693,9 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
             onClick={handleEnterUniverse}
           >
             <div className="mv-portal-bloom" aria-hidden="true" />
+            {transitionPhase === "crossfade" && (
+              <span className="mv-portal-wave" key={`wave-${active.slug}`} aria-hidden="true"/>
+            )}
 
             <div className="mv-portal-interior">
               {outgoingUniverse && (

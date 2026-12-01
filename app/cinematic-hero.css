@@ -172,3 +172,95 @@
   .cinematic-ribbon[data-ready] { opacity: 0; transition: none; }
   .cinematic-scene:has(.cinematic-ribbon[data-ready]) :is(.cinematic-film-float, .cinematic-director) { opacity: 1; transition: none; }
 }
+
+/* The landscape and director stay anchored while light moves through the shot. */
+.cinematic-horizon {
+  position: absolute;
+  inset: 0;
+  --horizon-x: 52%;
+  --horizon-y: 60%;
+}
+
+.cinematic-rays,
+.cinematic-lens-flare {
+  position: absolute;
+  left: var(--horizon-x);
+  top: var(--horizon-y);
+  transform-origin: center;
+}
+
+.cinematic-rays {
+  width: min(76vw, 1100px);
+  height: 78%;
+  background:
+    radial-gradient(ellipse closest-side, #ffe1a575 1%, #e8a04d24 40%, transparent),
+    conic-gradient(from 198deg, transparent 25%, #df9d4729 35%, transparent 39% 44%, #ffd89d40 47%, transparent 50% 57%, #ffbc6028 60%, transparent 66%);
+  mask-image: radial-gradient(ellipse closest-side, #000, transparent);
+  transform: translate(-50%, -50%);
+  opacity: .55;
+}
+
+.cinematic-lens-flare {
+  width: min(80vw, 1100px);
+  height: clamp(42px, 11vw, 150px);
+  background:
+    radial-gradient(ellipse 60% 6% at center, #fff0c2bc, #ffaf3d20 60%, transparent),
+    radial-gradient(ellipse closest-side, #fff4c975, #ffa4402b 36%, transparent 82%);
+  opacity: 0;
+}
+
+.cinematic-starfield {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .cinematic-horizon { --horizon-x: 51%; --horizon-y: 54%; }
+  .cinematic-rays { opacity: .36; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cinematic-rays {
+    animation: cinematic-ray-drift 12s ease-in-out infinite alternate;
+    animation-play-state: var(--motion);
+  }
+
+  body:not([data-frame-opening], :has(.opening-boot[data-pending])) .cinematic-lens-flare {
+    animation: cinematic-lens-open 1.85s .1s cubic-bezier(.22,.7,.22,1) both;
+    animation-play-state: var(--motion);
+  }
+
+  @keyframes cinematic-ray-drift {
+    from { transform: translate(-50%, -50%) rotate(-9deg) scale(.89); }
+    to { transform: translate(-50%, -50%) rotate(12deg) scale(1.18); }
+  }
+
+  @keyframes cinematic-lens-open {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.1,.4); }
+    22% { opacity: .8; transform: translate(-50%, -50%) scale(.85,.76); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25,1.1); }
+  }
+}
+
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  .cinematic-starfield { display: block; position: absolute; inset: 0; }
+  .cinematic-starfield i {
+    position: absolute;
+    top: 12%;
+    left: 67%;
+    width: clamp(65px, 12vw, 184px);
+    height: 2px;
+    border-radius: 100%;
+    background: linear-gradient(90deg, transparent, #84baff8c 79%, #fff9e3);
+    box-shadow: 0 0 8px #7baff36b;
+    opacity: 0;
+    animation: cinematic-meteor 16s 1.5s linear infinite;
+    animation-play-state: var(--motion);
+  }
+  .cinematic-starfield i + i { left: 32%; top: 9%; animation-delay: 9s; }
+
+  @keyframes cinematic-meteor {
+    0% { opacity: 0; transform: translate(-65px, -36px) rotate(29deg) scaleX(.35); }
+    3% { opacity: .88; }
+    8%, 100% { opacity: 0; transform: translate(240px, 132px) rotate(29deg) scaleX(.86); }
+  }
+}

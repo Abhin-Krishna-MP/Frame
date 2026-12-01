@@ -1206,12 +1206,8 @@
 }
 
 @keyframes mv-mini-breath {
-  from {
-    filter: brightness(0.97) drop-shadow(0 0 4px rgba(var(--mini-rgb), 0.35));
-  }
-  to {
-    filter: brightness(1.08) drop-shadow(0 0 9px rgba(var(--mini-rgb), 0.65));
-  }
+  from { opacity: .86; }
+  to { opacity: 1; }
 }
 
 /* Restrained Click Activation Pulse Wave */
@@ -1776,5 +1772,22 @@
   }
   .mv-portal-rig:hover .mv-portal-bloom {
     transform: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mv-portal-wave {
+    position: absolute;
+    inset: 10%;
+    border-radius: 50%;
+    border: 2px solid rgba(var(--mv-accent-rgb), .85);
+    box-shadow: 0 0 24px rgba(var(--mv-accent-rgb), .5), inset 0 0 16px rgba(var(--mv-accent-rgb), .38);
+    pointer-events: none;
+    animation: mv-portal-wave 520ms cubic-bezier(.18,.67,.24,1) both;
+  }
+
+  @keyframes mv-portal-wave {
+    from { opacity: .9; transform: scale(.95); }
+    to { opacity: 0; transform: scale(1.56); }
   }
 }

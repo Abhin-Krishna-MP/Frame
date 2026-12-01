@@ -75,14 +75,14 @@ export function MainPortalCanvas({
     let width = 0;
     let height = 0;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const frameInterval = matchMedia("(pointer: coarse)").matches ? 1000 / 30 : 1000 / 60;
+    const coarse = matchMedia("(pointer: coarse)");
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       width = rect.width;
       height = rect.height;
-      const dpr = Math.min(window.devicePixelRatio || 1, frameInterval > 20 ? 1.25 : 1.75);
+      const dpr = Math.min(window.devicePixelRatio || 1, coarse.matches ? 1.25 : 1.75);
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -192,12 +192,13 @@ export function MainPortalCanvas({
       }
 
       // 4. Escaping sparks / rain / stars / shards
+      const elapsedFrames = dt * 60;
       for (let i = 0; i < sparks.length; i++) {
         const p = sparks[i];
         if (!staticMode) {
-          p.life += 1;
-          p.angle += p.driftA;
-          p.radialOffset += p.driftR;
+          p.life += elapsedFrames;
+          p.angle += p.driftA * elapsedFrames;
+          p.radialOffset += p.driftR * elapsedFrames;
           if (p.life > p.maxLife) {
             sparks[i] = makeSpark(u.particleType);
             sparks[i].life = 0;
@@ -245,6 +246,8 @@ export function MainPortalCanvas({
     const tick = (now: number) => {
       raf = 0;
       if (!active()) return;
+      const { primed, transitionBoost } = stateRef.current;
+      const frameInterval = !coarse.matches && (primed || transitionBoost) ? 1000 / 60 : 1000 / 30;
       const elapsed = now - (last || now - frameInterval);
       if (elapsed >= frameInterval - 1) {
         const dt = Math.min(elapsed / 1000, 0.05);
