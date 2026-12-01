@@ -9,11 +9,11 @@ test.use({
 });
 
 test("the 3D ribbon renders and falls back to the illustration after WebGL context loss", async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("frame-movie-cut-seen", "true"));
+  await page.addInitScript(() => sessionStorage.setItem("frame-ribbon-entrance", "true"));
   await page.goto("/");
   const canvas = page.locator(".cinematic-ribbon");
   const portrait = page.locator(".cinematic-director");
-  const illustration = page.locator(".cinematic-film-float");
+  const illustration = page.locator(".cinematic-film-near");
   await expect(canvas).toHaveAttribute("data-ready", "");
   await expect(canvas).toHaveCSS("opacity", "1");
   await expect(illustration).toHaveCSS("opacity", "0");
@@ -45,6 +45,7 @@ test("the 3D ribbon renders and falls back to the illustration after WebGL conte
   expect(colours.some(alpha => alpha > 240)).toBe(true);
   expect(colours.some(alpha => alpha < 10)).toBe(true);
   await expect(illustration).toHaveCSS("opacity", "1");
+  await expect(page.locator(".cinematic-film-far")).toHaveCSS("opacity", "1");
   await expect(portrait).toHaveCSS("opacity", "1");
   await expect(canvas).not.toHaveAttribute("data-ready", "");
 });

@@ -1,7 +1,6 @@
 .cinematic-scene {
   --pointer-x: 0;
   --pointer-y: 0;
-  --parallax-strength: 1;
   --motion: paused;
   position: absolute;
   z-index: -1;
@@ -9,82 +8,64 @@
   container-type: size;
   overflow: hidden;
   pointer-events: none;
-  background: #0b141e;
+  background: #09101a;
 }
-.cinematic-scene[data-running] {
-  --motion: running;
-}
-.cinematic-scene picture, .cinematic-scene img {
-  display: block;
-  width: 100%;
-}
-.cinematic-scene img {
-  height: auto;
-}
+.cinematic-scene[data-running] { --motion: running; }
+.cinematic-scene picture, .cinematic-scene img { display: block; width: 100%; }
+.cinematic-scene img { height: auto; }
 
 .cinematic-landscape {
   position: absolute;
   inset: -12px;
+  transform-origin: 50% 12%;
+  transform: translate3d(calc(var(--pointer-x) * -.8px), calc(var(--pointer-y) * -.65px), 0)
+    skewX(calc(var(--pointer-x) * -.19deg)) scaleY(calc(1 - var(--pointer-y) * .0028));
 }
-.cinematic-landscape picture, .cinematic-landscape img {
-  height: 100%;
-}
+.cinematic-landscape picture, .cinematic-landscape img { height: 100%; }
 .cinematic-landscape img {
   object-fit: cover;
-  object-position: 50% 44%;
-  filter: saturate(.86) brightness(.87);
+  object-position: 50% 48%;
+  filter: saturate(1.02) brightness(.94);
 }
 .cinematic-glow {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 53% 68%, #ffc17536, #d38b3e17 23%, transparent 45%);
-}
-
-.cinematic-film {
-  position: absolute;
-  top: 1cqh;
-  left: 55.5%;
-  width: min(61%, 219cqh);
-  perspective: 1400px;
-  transform: translateX(-50%);
-}
-.cinematic-film-parallax {
-  transform: translate3d(
-    calc(var(--pointer-x) * 21px * var(--parallax-strength)),
-    calc(var(--pointer-y) * 10px * var(--parallax-strength)), 0
-  ) rotateY(calc(var(--pointer-x) * 3deg * var(--parallax-strength)))
-    rotateX(calc(var(--pointer-y) * -1.7deg * var(--parallax-strength)));
-  backface-visibility: hidden;
-}
-.cinematic-film-float {
-  animation: cinematic-float 12s ease-in-out infinite;
-  animation-play-state: var(--motion);
-}
-@keyframes cinematic-float {
-  0%, 100% { transform: translate3d(0,0,0); }
-  35% { transform: translate3d(3px,-6px,0) rotate(-.55deg); }
-  70% { transform: translate3d(-3px,-2px,0) rotate(.35deg); }
+  background: radial-gradient(ellipse at 52% 56%, #ffc1753b, #d38b3e17 23%, transparent 46%);
 }
 
 .cinematic-director {
   position: absolute;
-  bottom: -4.5cqh;
-  left: 52%;
-  width: min(22%, 61cqh);
+  left: 50.5%;
+  bottom: 13%;
+  width: min(25%, 49cqh, 475px);
   transform: translateX(-50%);
 }
+
+.cinematic-film-fallback, .cinematic-ribbon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cinematic-film-fallback {
+  background: var(--ribbon-image) center / 100% 100% no-repeat;
+  transition: opacity .24s ease;
+}
+.cinematic-film-far { --ribbon-image: url("/images/hero/ribbon-desktop-far.webp"); }
+.cinematic-film-near { --ribbon-image: url("/images/hero/ribbon-desktop-near.webp"); }
+.cinematic-ribbon { display: block; opacity: 0; }
+.cinematic-ribbon[data-ready] { opacity: 1; }
+.cinematic-scene[data-awaiting-ribbon] .cinematic-film-fallback,
+.cinematic-scene:has(.cinematic-ribbon[data-ready]) :is(.cinematic-film-fallback, .cinematic-director) { opacity: 0; }
+
 .cinematic-scrim {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #080f18e8, #0a111bc9 17%, #0c121a70 30%, transparent 47%, transparent 67%, #0b131e93 82%, #0a121de8),
-    linear-gradient(0deg, #0b111c76, transparent 25%, transparent 89%, #080e1694);
+    linear-gradient(90deg, #050b13b3, #0a111a70 19%, #0c121a29 31%, transparent 48%, transparent 69%, #08111b5c 83%, #08101aba),
+    linear-gradient(0deg, #060a12a1, transparent 16%, transparent 91%, #070f184b);
 }
-
-.cinematic-dust {
-  position: absolute;
-  inset: 18% 22% 7% 29%;
-}
+.cinematic-dust { position: absolute; inset: 18% 22% 7% 29%; }
 .cinematic-dust i {
   position: absolute;
   top: var(--y);
@@ -97,83 +78,65 @@
   opacity: .42;
 }
 .cinematic-dust i:nth-child(1) { --x: 16%; --y: 68%; }
-.cinematic-dust i:nth-child(2) { --x: 26%; --y: 35%; }
-.cinematic-dust i:nth-child(3) { --x: 55%; --y: 71%; }
-.cinematic-dust i:nth-child(4) { --x: 70%; --y: 47%; }
-.cinematic-dust i:nth-child(5) { --x: 93%; --y: 69%; }
-.cinematic-dust-near {
-  inset: 48% 24% 0 36%;
-}
-.cinematic-dust-near i {
-  --size: 2px;
-  background: #ffce86;
-  box-shadow: 0 0 5px 1px #ffb65b8a;
-}
+.cinematic-dust i:nth-child(2) { --x: 26%; --y: 35%; --dust-delay: -5s; }
+.cinematic-dust i:nth-child(3) { --x: 55%; --y: 71%; --dust-delay: -9s; }
+.cinematic-dust i:nth-child(4) { --x: 70%; --y: 47%; --dust-delay: -2s; }
+.cinematic-dust i:nth-child(5) { --x: 93%; --y: 69%; --dust-delay: -7s; }
+.cinematic-dust-near { inset: 43% 16% 3% 30%; }
+.cinematic-dust-near i { --size: 2px; background: #ffce86; box-shadow: 0 0 5px 1px #ffb65b8a; }
 
-@media (min-width: 761px) and (max-width: 1000px) {
-  .cinematic-scene { --parallax-strength: .52; }
-  .cinematic-film { top: 13cqh; left: 60%; width: 65%; }
-  .cinematic-director { left: 55%; width: min(25%, 54cqh); bottom: -1cqh; }
+@media (min-width: 761px) and (max-width: 1149px) {
+  .cinematic-director { left: 57%; bottom: 14%; width: min(29%, 48cqh); }
+  .cinematic-film-far { --ribbon-image: url("/images/hero/ribbon-tablet-far.webp"); }
+  .cinematic-film-near { --ribbon-image: url("/images/hero/ribbon-tablet-near.webp"); }
   .cinematic-scrim {
-    background: linear-gradient(90deg,#080f18ec,#0a111bb0 29%,transparent 63%,#0b131ea6 82%,#0a121de4),
-      linear-gradient(0deg,#0b111c8c,transparent 43%);
+    background: linear-gradient(90deg, #070d16e3, #0a111b96 24%, transparent 56%, #0a111ca8 97%),
+      linear-gradient(0deg, #0b111c6e, transparent 36%);
   }
 }
 
 @media (max-width: 760px) {
-  .cinematic-landscape img { object-position: 51% 64%; }
-  .cinematic-glow { background: radial-gradient(ellipse at 51% 63%,#ffc17530,transparent 47%); }
-  .cinematic-film { top: 41cqh; left: 50%; width: min(93%, 467px); }
-  .cinematic-director { left: 50%; bottom: 15cqh; width: min(41%, 200px); }
+  .cinematic-landscape { transform: none; }
+  .cinematic-landscape img { object-position: 51% 57%; }
+  .cinematic-glow { background: radial-gradient(ellipse at 51% 53%, #ffc1752b, transparent 47%); }
+  .cinematic-director { left: 50%; bottom: 24%; width: min(43%, 34cqh, 215px); }
+  .cinematic-film-far { --ribbon-image: url("/images/hero/ribbon-mobile-far.webp"); }
+  .cinematic-film-near { --ribbon-image: url("/images/hero/ribbon-mobile-near.webp"); }
   .cinematic-dust { inset: 39% 12% 19%; }
-  .cinematic-dust-near { inset: 53% 10% 18%; }
+  .cinematic-dust-near { inset: 49% 10% 18%; }
   .cinematic-scrim {
     background:
-      linear-gradient(180deg,#0a111a 0%,#0a111ae6 17%,#0a111ab8 30%,transparent 48%,transparent 65%,#0a111ac2 83%,#0a111a),
-      linear-gradient(90deg,#0b131d44,transparent 30%,transparent 72%,#0b131d55);
+      linear-gradient(180deg, #0a111a 0%, #0a111ae8 15%, #0a111ac7 29%, transparent 46%, transparent 69%, #0a111ae3 83%, #0a111a),
+      linear-gradient(90deg, #0b131d44, transparent 30%, transparent 72%, #0b131d55);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cinematic-scene[data-awaiting-ribbon]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #09101b;
+    animation: cinematic-environment-in .78s ease-out both;
+  }
+  .cinematic-dust i {
+    animation: cinematic-drift 11s var(--dust-delay, 0s) ease-in-out infinite alternate;
+    animation-play-state: var(--motion);
+  }
+  @keyframes cinematic-environment-in { from { opacity: .7; } to { opacity: 0; } }
+  @keyframes cinematic-drift {
+    from { transform: translate3d(-6px, 4px, 0); opacity: .22; }
+    to { transform: translate3d(8px, -19px, 0); opacity: .65; }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cinematic-film-parallax { transform: none; }
-  .cinematic-film-float { animation: none !important; }
+  .cinematic-ribbon[data-ready] { opacity: 0; }
+  .cinematic-film-fallback { transition: none; }
+  .cinematic-scene:has(.cinematic-ribbon[data-ready]) :is(.cinematic-film-fallback, .cinematic-director) { opacity: 1; }
 }
 
-@media (min-width: 1001px) {
-  .cinematic-landscape img {
-    height: 120%;
-    object-position: 50% 37%;
-    transform: scaleY(.833333);
-    transform-origin: top;
-  }
-}
-@media (min-width: 1001px) and (max-width: 1450px) {
-  .cinematic-film { left: 57.5%; width: min(58%, 212cqh); }
-}
-@media (min-width: 761px) and (max-width: 860px) {
-  .cinematic-film { top: 19cqh; left: 64%; width: 59%; }
-  .cinematic-director { left: 56%; bottom: 0; width: 23%; }
-}
-
-.cinematic-ribbon {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity .32s ease;
-}
-.cinematic-film-float, .cinematic-director { transition: opacity .32s ease; }
-.cinematic-ribbon[data-ready] { opacity: 1; }
-.cinematic-scene:has(.cinematic-ribbon[data-ready]) :is(.cinematic-film-float, .cinematic-director) { opacity: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  .cinematic-ribbon[data-ready] { opacity: 0; transition: none; }
-  .cinematic-scene:has(.cinematic-ribbon[data-ready]) :is(.cinematic-film-float, .cinematic-director) { opacity: 1; transition: none; }
-}
-
-/* The landscape and director stay anchored while light moves through the shot. */
+/* Atmospheric light sits behind both the ribbon and the director. */
 .cinematic-horizon {
   position: absolute;
   inset: 0;
@@ -224,7 +187,7 @@
     animation-play-state: var(--motion);
   }
 
-  body:not([data-frame-opening], :has(.opening-boot[data-pending])) .cinematic-lens-flare {
+  .cinematic-lens-flare {
     animation: cinematic-lens-open 1.85s .1s cubic-bezier(.22,.7,.22,1) both;
     animation-play-state: var(--motion);
   }

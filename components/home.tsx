@@ -9,7 +9,6 @@ import {
   PremierePreview
 } from "./visual-effects";
 import { TimelineSection } from "./event-timeline";
-import { CinematicIntro } from "./cinematic-intro";
 import { CinematicScene } from "./cinematic-scene";
 import { AnimatedIcon, MagneticButton } from "./motion";
 import { MultiverseChallengeSection } from "./multiverse-section";
@@ -34,7 +33,6 @@ export function Home({ challenges }: { challenges: Challenge[] }) {
   return (
     <div className="home-scenes">
       <section className="hero" aria-labelledby="hero-title">
-        <CinematicIntro />
         <CinematicScene />
         <div className="hero-copy">
           <p className="eyebrow eyebrow-rule">A Cinematic Web Development Challenge</p>

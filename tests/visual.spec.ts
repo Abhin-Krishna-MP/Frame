@@ -28,14 +28,18 @@ for (const [width, height] of [[1920,1080], [1648,928], [1536,864], [1440,900], 
     const title = page.getByRole("heading", { name: "Every Universe. A New Possibility." });
     await expect(title).toBeVisible();
     const scene = page.locator(".cinematic-scene");
-    await expect(scene.locator("img")).toHaveCount(3);
+    await expect(scene.locator("img")).toHaveCount(2);
     const images = await scene.locator("img").evaluateAll(async elements => {
       const images = elements as HTMLImageElement[];
       await Promise.all(images.map(image => image.decode()));
       return images.map(image => image.currentSrc);
     });
-    expect(new Set(images).size).toBe(3);
-    await expect(scene.locator(".cinematic-film-float")).toHaveCSS("animation-name", "none");
+    expect(new Set(images).size).toBe(2);
+    const artworkSize = width <= 760 ? "mobile" : width <= 1149 ? "tablet" : "desktop";
+    for (const layer of ["far", "near"]) {
+      await expect(scene.locator(`.cinematic-film-${layer}`)).toHaveCSS("background-image", new RegExp(`ribbon-${artworkSize}-${layer}\\.webp`));
+      await expect(scene.locator(`.cinematic-film-${layer}`)).toHaveCSS("opacity", "1");
+    }
     await expect(page.getByRole("link", { name: /Submit Project|Explore Gallery|View Premiere/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const [titleBox, countdownBox] = await Promise.all([title.boundingBox(), page.getByRole("timer").boundingBox()]);

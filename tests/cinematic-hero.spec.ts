@@ -2,14 +2,13 @@ import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 1440, height: 400 }, reducedMotion: "no-preference" });
 
-test("only the filmstrip follows the pointer while the scene and controls stay fixed", async ({ page }) => {
+test("parallax follows the pointer without shifting the hero controls", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("frame-ribbon-entrance", "true"));
   await page.goto("/");
   const scene = page.locator(".cinematic-scene");
-  const film = scene.locator(".cinematic-film-float");
+  const dust = scene.locator(".cinematic-dust i").first();
   const hero = page.locator(".hero");
   await expect(scene).toHaveAttribute("data-running", "");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const bounds = (await scene.boundingBox())!;
   const heading = hero.getByRole("heading");
@@ -23,19 +22,18 @@ test("only the filmstrip follows the pointer while the scene and controls stay f
       const matrix = new DOMMatrixReadOnly(getComputedStyle(layer).transform);
       return [matrix.m41, matrix.m42];
     };
-    return [distance(".cinematic-landscape"), distance(".cinematic-film-parallax"), distance(".cinematic-director")];
+    const style = getComputedStyle(element);
+    return [distance(".cinematic-landscape"), distance(".cinematic-director"),
+      ["--pointer-x", "--pointer-y"].map(name => Number(style.getPropertyValue(name)))];
   });
   const neutral = await transforms();
-  const fixedLayers = scene.locator(".cinematic-landscape picture, .cinematic-director picture, .cinematic-glow, .cinematic-dust i");
-  expect(await fixedLayers.evaluateAll(layers => layers.every(layer => getComputedStyle(layer).animationName === "none"))).toBe(true);
-
   for (const [x, y] of [[.06,.1],[.94,.1],[.94,.9],[.06,.9]]) {
     await page.mouse.move(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
     await expect.poll(async () => {
-      const moved = await transforms();
-      const filmMoved = moved[1].every((value, axis) => (value - neutral[1][axis]) * Math.sign([x, y][axis] - .5) > 2);
-      return filmMoved && moved[0].every((value, axis) => value === neutral[0][axis])
-        && moved[2].every((value, axis) => value === neutral[2][axis]);
+      const [landscape, chair, pointer] = await transforms();
+      return pointer.every((value, axis) => value * Math.sign([x, y][axis] - .5) > .6)
+        && landscape.every(value => Math.abs(value) <= 3)
+        && chair.every((value, axis) => value === neutral[1][axis]);
     }).toBeTruthy();
     const coverage = await scene.evaluate(element => {
       const scene = element.getBoundingClientRect();
@@ -53,20 +51,20 @@ test("only the filmstrip follows the pointer while the scene and controls stay f
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(scene).not.toHaveAttribute("data-running", "");
-  await expect(film).toHaveCSS("animation-play-state", "paused");
+  await expect(dust).toHaveCSS("animation-play-state", "paused");
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(film).toHaveCSS("animation-play-state", "running");
+  await expect(dust).toHaveCSS("animation-play-state", "running");
 
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await expect(film).toHaveCSS("animation-play-state", "paused");
+  await expect(dust).toHaveCSS("animation-play-state", "paused");
   await page.evaluate(() => {
     Reflect.deleteProperty(document, "hidden");
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await expect(film).toHaveCSS("animation-play-state", "running");
+  await expect(dust).toHaveCSS("animation-play-state", "running");
 
   await hero.getByRole("link", { name: "Explore Challenges" }).click();
   await expect(page).toHaveURL(/challenges$/);
@@ -75,7 +73,7 @@ test("only the filmstrip follows the pointer while the scene and controls stay f
   await expect(scene).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(film).toHaveCSS("animation-name", "none");
+  await expect(dust).toHaveCSS("animation-name", "none");
   await page.mouse.move(bounds.x + bounds.width * .8, bounds.y + bounds.height * .75);
   await expect.poll(transforms).toEqual(neutral);
 

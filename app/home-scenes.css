@@ -26,25 +26,16 @@
 
   .home-scenes .hero {
     align-items: center;
-    padding-block: var(--scene-padding);
+    padding: var(--scene-padding) clamp(16px, 1.5vw, 30px) clamp(25px, 24svh, 226px) clamp(30px, 2.8vw, 64px);
   }
 
   .home-scenes .hero h1 {
-    font-size: clamp(42px, 4vw, 80px);
+    font-size: clamp(42px, min(3.85vw, 10svh), 80px);
   }
 
   .home-scenes .hero-deadline {
     align-self: center;
     margin-block-end: 0;
-  }
-
-  .home-scenes .cinematic-film {
-    top: 45%;
-    transform: translate(-50%, -50%);
-  }
-
-  .home-scenes .cinematic-director {
-    bottom: 9cqh;
   }
 
   .home-scenes .mv-section {

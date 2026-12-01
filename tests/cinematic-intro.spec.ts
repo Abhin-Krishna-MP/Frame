@@ -1,42 +1,44 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("cinematic opening", () => {
-  test.use({ reducedMotion: "no-preference" });
+test.use({
+  reducedMotion: "no-preference",
+  launchOptions: {
+    executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+  }
+});
 
-  test("cuts into the existing scene and finishes at its normal geometry", async ({ page }) => {
-    await page.goto("/");
-    const overlay = page.getByRole("dialog", { name: "FRAME cinematic opening" });
-    const scene = page.locator(".cinematic-scene");
-    await expect(overlay).toBeVisible();
-    await expect(overlay.getByRole("button", { name: /Skip intro/ })).toBeFocused();
-    await expect(page.locator(".opening-board-hinge")).toHaveCSS("animation-name", "opening-hinge");
-    await expect(scene).toHaveCSS("position", "fixed");
-    await expect(overlay).toHaveCount(0, { timeout: 5000 });
-    await expect(scene).toHaveCSS("position", "absolute");
-    const end = await scene.boundingBox();
-    await page.reload();
-    await expect(page.getByRole("heading", { name: /Every Universe/ })).toBeVisible();
-    await expect(overlay).toHaveCount(0);
-    expect(await scene.boundingBox()).toEqual(end);
-  });
+test("the spline entrance plays behind accessible controls and settles for the session", async ({ page }) => {
+  await page.goto("/");
+  const canvas = page.locator(".cinematic-ribbon");
+  const explore = page.getByRole("link", { name: "Explore Challenges" });
+  const heading = page.getByRole("heading", { name: "Every Universe. A New Possibility." });
+  await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
+  await expect(canvas).not.toHaveAttribute("data-settled", "");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await explore.focus();
+  await expect(explore).toBeFocused();
+  await explore.click({ trial: true });
 
-  test("skip returns keyboard focus to the hero and consumes the session opening", async ({ page }) => {
-    await page.goto("/rules");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.goto("/");
-    const overlay = page.getByRole("dialog");
-    await overlay.getByRole("button", { name: /Skip intro/ }).click();
-    await expect(overlay).toHaveCount(0);
-    await expect(page.locator("#hero-title")).toBeFocused();
-    await page.reload();
-    await expect(overlay).toHaveCount(0);
-  });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const bounds = await heading.boundingBox();
+  await expect(canvas).toHaveAttribute("data-settled", "", { timeout: 20000 });
+  expect(await heading.boundingBox()).toEqual(bounds);
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
+  await expect(canvas).toHaveAttribute("data-settled", "");
+});
 
-  test("a failed hero image bypasses the opening", async ({ page }) => {
-    await page.route("**/images/hero/director*.webp", route => route.abort());
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Every Universe/ })).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.locator(".cinematic-scene")).toHaveCSS("position", "absolute");
-  });
+test("a failed frame asset keeps the layered illustration and navigation usable", async ({ page }) => {
+  await page.route("**/art/wick.webp", route => route.abort());
+  const failedFrame = page.waitForEvent("requestfailed", request => request.url().endsWith("/art/wick.webp"));
+  await page.goto("/");
+  await failedFrame;
+  const scene = page.locator(".cinematic-scene");
+  await expect(scene.locator(".cinematic-film-near")).toHaveCSS("opacity", "1");
+  await expect(scene.locator(".cinematic-film-far")).toHaveCSS("opacity", "1");
+  await expect(scene.locator(".cinematic-director")).toHaveCSS("opacity", "1");
+  await expect(scene.locator("canvas")).not.toHaveAttribute("data-ready", "");
+  await page.getByRole("link", { name: "Explore Challenges" }).click();
+  await expect(page).toHaveURL(/\/challenges$/);
 });

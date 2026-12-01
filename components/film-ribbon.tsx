@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { createFilmRibbon } from "./film-ribbon-renderer";
 
 type Ribbon = Awaited<ReturnType<typeof createFilmRibbon>>;
+const entranceKey = "frame-ribbon-entrance";
 
 export function FilmRibbon() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -11,13 +12,19 @@ export function FilmRibbon() {
   useEffect(() => {
     const element = ref.current;
     const parent = element?.closest<HTMLElement>(".cinematic-scene");
-    const filmBox = parent?.querySelector<HTMLElement>(".cinematic-film");
-    const chairImage = parent?.querySelector<HTMLImageElement>(".cinematic-director img");
-    if (!element || !parent || !filmBox || !chairImage) return;
+    const image = parent?.querySelector<HTMLImageElement>(".cinematic-director img");
+    if (!element || !parent || !image) return;
     const canvas = element;
     const scene = parent;
-    const portrait = chairImage;
+    const portrait = image;
+
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const mobile = matchMedia("(max-width: 760px)");
+    const tablet = matchMedia("(max-width: 1149px)");
+    const coarse = matchMedia("(pointer: coarse)");
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData || (coarse.matches && navigator.hardwareConcurrency <= 4)) return;
+
     let ribbon: Ribbon | undefined;
     let loading = false;
     let stopped = false;
@@ -26,9 +33,25 @@ export function FilmRibbon() {
     let previous = 0;
     let paintedAt = 0;
     let elapsed = 0;
+    let entrance = false;
+    let duration = 0;
+    let awaiting = 0;
 
-    const available = () => scene.hasAttribute("data-running") && !motion.matches &&
-      !document.hidden && !document.body.hasAttribute("data-frame-opening");
+    const available = () => scene.hasAttribute("data-running") && !motion.matches && !document.hidden;
+    const clearWaiting = () => {
+      window.clearTimeout(awaiting);
+      scene.removeAttribute("data-awaiting-ribbon");
+    };
+
+    function showFallback() {
+      clearWaiting();
+      canvas.removeAttribute("data-ready");
+      canvas.removeAttribute("data-settled");
+      cancelAnimationFrame(frame);
+      frame = previous = 0;
+      ribbon?.dispose();
+      ribbon = undefined;
+    }
 
     function draw(now: number) {
       frame = 0;
@@ -36,42 +59,62 @@ export function FilmRibbon() {
         previous = 0;
         return;
       }
-      if (previous) elapsed += Math.min((now - previous) / 1000, .064);
+      if (previous) elapsed += Math.min((now - previous) / 1000, .25);
       previous = now;
-      // Cap the idle GPU loop while preserving elapsed-time-based motion on faster displays.
-      if (now - paintedAt >= 25) {
-        ribbon.render(
-          Number(scene.style.getPropertyValue("--pointer-x")),
-          Number(scene.style.getPropertyValue("--pointer-y")),
-          elapsed,
-        );
+
+      const interval = coarse.matches ? 1000 / 30 : 1000 / 60;
+      if (now - paintedAt >= interval - 1) {
+        try {
+          ribbon.render(Number(scene.style.getPropertyValue("--pointer-x")),
+            Number(scene.style.getPropertyValue("--pointer-y")), elapsed, entrance);
+        } catch {
+          showFallback();
+          return;
+        }
         paintedAt = now;
+        if (entrance && elapsed >= duration) {
+          entrance = false;
+          canvas.setAttribute("data-settled", "");
+        }
       }
       frame = requestAnimationFrame(draw);
     }
 
-    const resize = () => {
+    function resize() {
       if (!ribbon || !canvas.clientWidth || !canvas.clientHeight) return;
-      ribbon.resize(canvas.getBoundingClientRect(), filmBox.getBoundingClientRect(), portrait.getBoundingClientRect());
-    };
+      ribbon.resize(canvas.getBoundingClientRect(), portrait.getBoundingClientRect(), mobile.matches, tablet.matches);
+    }
 
     async function initialise() {
       loading = true;
       try {
-        // The illustrated ribbon remains in place until the first WebGL frame is ready.
-        const { createFilmRibbon } = await import("./film-ribbon-renderer");
-        if (stopped) return;
+        entrance = sessionStorage.getItem(entranceKey) === null;
+      } catch { /* Keep the static composition until the renderer is ready. */ }
+      if (entrance) {
+        scene.setAttribute("data-awaiting-ribbon", "");
+        awaiting = window.setTimeout(clearWaiting, 1600);
+      }
+      try {
+        const { createFilmRibbon, ribbonEntranceDuration } = await import("./film-ribbon-renderer");
+        if (stopped || contextLost) return;
         const created = await createFilmRibbon(canvas, portrait);
-        if (stopped || contextLost) { created.dispose(); return; }
+        if (stopped || contextLost) {
+          created.dispose();
+          return;
+        }
         ribbon = created;
+        duration = ribbonEntranceDuration;
+        if (!available()) entrance = false;
+        if (entrance && !scene.hasAttribute("data-awaiting-ribbon")) elapsed = .9;
         resize();
-        ribbon.render(0, 0, elapsed);
+        ribbon.render(0, 0, elapsed, entrance);
+        clearWaiting();
         canvas.setAttribute("data-ready", "");
+        if (!entrance) canvas.setAttribute("data-settled", "");
+        try { sessionStorage.setItem(entranceKey, "true"); } catch { /* No storage required. */ }
         update();
       } catch {
-        ribbon?.dispose();
-        ribbon = undefined;
-        // The preloaded picture provides the same composition when WebGL is unavailable.
+        showFallback();
       }
     }
 
@@ -79,6 +122,13 @@ export function FilmRibbon() {
       if (!available() || contextLost) {
         cancelAnimationFrame(frame);
         frame = previous = 0;
+        if (motion.matches) {
+          clearWaiting();
+          entrance = false;
+          if (ribbon) {
+            canvas.setAttribute("data-settled", "");
+          }
+        }
         return;
       }
       if (!loading) void initialise();
@@ -87,15 +137,12 @@ export function FilmRibbon() {
 
     const lost = () => {
       contextLost = true;
-      canvas.removeAttribute("data-ready");
-      update();
+      showFallback();
     };
     const visibility = new MutationObserver(update);
     visibility.observe(scene, { attributes: true, attributeFilter: ["data-running"] });
-    visibility.observe(document.body, { attributes: true, attributeFilter: ["data-frame-opening"] });
     const size = new ResizeObserver(resize);
     size.observe(canvas);
-    size.observe(filmBox);
     size.observe(portrait);
     const updatePortrait = () => { ribbon?.refreshPortrait(); resize(); };
     portrait.addEventListener("load", updatePortrait);
@@ -111,9 +158,7 @@ export function FilmRibbon() {
       motion.removeEventListener("change", update);
       document.removeEventListener("visibilitychange", update);
       canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeAttribute("data-ready");
-      cancelAnimationFrame(frame);
-      ribbon?.dispose();
+      showFallback();
     };
   }, []);
 
