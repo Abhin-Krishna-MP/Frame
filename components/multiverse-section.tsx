@@ -329,7 +329,6 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
   const router = useRouter();
   const shared = useSharedTransition();
   const sectionRef = useRef<HTMLElement>(null);
-  const portalCoreRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const timersRef = useRef<number[]>([]);
 
@@ -561,22 +560,9 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
     } catch {
       // ignore storage errors
     }
-    const core = portalCoreRef.current;
-    const rect = core?.getBoundingClientRect();
-    if (shared && rect && rect.width > 0 && !isReducedMotion()) {
-      shared.triggerPortalEntry(
-        {
-          href,
-          artSrc: universe.portalArtSrc,
-          envSrc: universe.environmentSrc,
-          accentRgb: universe.accentRgb,
-          rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-        },
-        () => router.push(href)
-      );
-      return;
-    }
-    router.push(href);
+    const navigate = () => router.push(href);
+    if (shared) shared.triggerPortalEntry(universe.accentRgb, navigate);
+    else navigate();
   };
 
   const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
@@ -695,7 +681,9 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
 
         {/* Region 2: Centre-Right Dimensional Portal & Floating Props */}
         <div className="mv-portal-stage">
-          <div
+          <Link
+            href={`/challenges/${active.slug}`}
+            aria-label={`Open ${active.name} portal`}
             className="mv-portal-rig"
             onPointerEnter={() => {
               setPortalHovered(true);
@@ -706,7 +694,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
           >
             <div className="mv-portal-bloom" aria-hidden="true" />
 
-            <div className="mv-portal-interior" ref={portalCoreRef}>
+            <div className="mv-portal-interior">
               {outgoingUniverse && (
                 <div className="mv-portal-crossfade-out" aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -740,6 +728,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
                 aria-hidden="true"
               />
               <div className="mv-portal-vignette" aria-hidden="true" />
+              {transitionPhase === "crossfade" && <span className="mv-portal-light-pass" key={`light-${active.slug}`} aria-hidden="true"/>}
             </div>
 
             <MainPortalCanvas
@@ -750,7 +739,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
             />
 
             <div className="mv-portal-rim" aria-hidden="true" />
-          </div>
+          </Link>
 
           {outgoingUniverse && (
             <div

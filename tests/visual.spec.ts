@@ -25,11 +25,16 @@ for (const [width, height] of [[1920,1080], [1648,928], [1536,864], [1440,900], 
     const titleRight = titleBox!.x + titleBox!.width;
     const titleBottom = titleBox!.y + titleBox!.height;
     expect(titleRight <= countdownBox!.x || titleBottom <= countdownBox!.y).toBeTruthy();
-    if (width <= 760) {
-      expect(images.every(image => image.endsWith("-small.webp"))).toBeTruthy();
-      await page.getByRole("button", { name: "Open navigation" }).click();
-      await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Challenges" })).toBeVisible();
-    }
+    if (width <= 760) expect(images.every(image => image.endsWith("-small.webp"))).toBeTruthy();
+    expect(await page.locator("main").evaluate(main => main.getBoundingClientRect().left)).toBe(0);
+    const menu = page.getByRole("button", { name: "Open navigation" });
+    await menu.click();
+    const navigation = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(navigation.getByRole("link", { name: "Challenges" })).toBeVisible();
+    await navigation.getByRole("link", { name: "Challenges" }).focus();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await expect(navigation).toBeHidden();
     expect(errors).toEqual([]);
   });
 }

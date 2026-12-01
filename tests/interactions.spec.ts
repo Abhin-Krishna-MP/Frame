@@ -124,18 +124,29 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     await portalButtons.nth(0).click();
     await expect(mvSection).toHaveAttribute("data-theme", "sherlock-holmes");
 
+    await expect(mvSection.locator(".mv-portal-light-pass")).toHaveCount(1);
+    const activeArtwork = mvSection.locator(".mv-portal-art--incoming");
+    await expect(activeArtwork).toHaveCount(1);
+    await expect(activeArtwork).toHaveCSS("transform", "none");
+    await expect(activeArtwork).toHaveCSS("scale", "none");
+
     // 5. Enter This Universe launches smooth portal transition to universe-themed detail page
     await mvSection.getByRole("link", { name: "Enter This Universe" }).click();
-    await expect(page.locator(".cin-portal-camera")).toBeVisible();
+    const shutter = page.locator(".cin-portal-shutter");
+    await expect(shutter).toBeVisible();
+    await expect(shutter.locator("img")).toHaveCount(0);
     await expect(page).toHaveURL(/\/challenges\/sherlock-holmes$/);
+    await expect(shutter).toHaveCount(0);
     await expect(page.locator(".detail-banner--universe")).toHaveAttribute("data-theme", "sherlock-holmes");
     await expect(page.getByRole("heading", { name: "Sherlock Holmes", level: 1 })).toBeVisible();
 
     // 6. Navigate to Challenges Directory (/challenges), verify filters & 3D tilt cards
     const indicator = page.locator(".cin-nav-indicator");
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await expect(indicator).toHaveAttribute("data-ready", "true");
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Challenges" }).click();
     await expect(page).toHaveURL(/\/challenges$/);
-    await expect(indicator).toHaveAttribute("data-ready", "true");
+    await expect(page.getByRole("button", { name: "Open navigation" })).toHaveAttribute("aria-expanded", "false");
 
     const filterTabs = page.locator(".cin-filter-pills");
     const tabIndicator = filterTabs.locator(".cin-tab-indicator");
@@ -157,6 +168,7 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     ).toBeGreaterThan(1);
 
     // 7. Return home & verify timeline tooltips, top stats spotlight, bell popover
+    await page.getByRole("button", { name: "Open navigation" }).click();
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" }).click();
     await expect(page).toHaveURL(/\/$/);
     const milestone = page.locator(".milestone").first();
@@ -229,6 +241,7 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     await expect(mvSection).toHaveAttribute("data-phase", "idle");
     await expect(targetPortal.locator(".mv-portal-glow-layer")).toHaveCSS("opacity", "1");
 
+    await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(page.locator(".cin-nav-indicator")).toHaveAttribute("data-ready", "true");
     await expect(page.locator(".film-path-glow")).toHaveCSS("animation-name", "none");
     await context.close();

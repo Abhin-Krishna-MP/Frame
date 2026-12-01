@@ -71,25 +71,13 @@
 }
 
 @keyframes mv-env-crossfade-in {
-  from {
-    opacity: 0;
-    scale: 1.035;
-  }
-  to {
-    opacity: 0.62;
-    scale: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 0.62; }
 }
 
 @keyframes mv-env-crossfade-out {
-  from {
-    opacity: 0.62;
-    scale: 1;
-  }
-  to {
-    opacity: 0;
-    scale: 0.985;
-  }
+  from { opacity: 0.62; }
+  to { opacity: 0; }
 }
 
 .mv-env-scrim {
@@ -401,23 +389,12 @@
   place-items: center;
   cursor: pointer;
   z-index: 3;
-  transition: transform 380ms var(--ease-cinematic);
 }
 
-.mv-section[data-phase="crossfade"] .mv-portal-rig {
-  animation: mv-portal-morph 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes mv-portal-morph {
-  0% {
-    transform: scale(1);
-  }
-  38% {
-    transform: scale(1.03);
-  }
-  100% {
-    transform: scale(1);
-  }
+.mv-portal-rig:focus-visible {
+  outline: 2px solid var(--mv-accent);
+  outline-offset: 6px;
+  border-radius: 50%;
 }
 
 .mv-portal-bloom {
@@ -495,8 +472,6 @@
   height: 100%;
   object-fit: cover;
   object-position: center 22%;
-  transform: translate3d(calc(var(--mv-px) * 7px), calc(var(--mv-py) * 5px), 0) scale(1.06);
-  transition: transform 420ms var(--ease-cinematic), filter 380ms ease;
 }
 
 .mv-portal-art--incoming {
@@ -509,32 +484,27 @@
 }
 
 @keyframes mv-iris-bloom-in {
-  from {
-    opacity: 0;
-    scale: 0.94;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes mv-iris-dissolve-out {
-  from {
-    opacity: 1;
-    scale: 1;
-    filter: blur(0px);
-  }
-  to {
-    opacity: 0;
-    scale: 1.08;
-    filter: blur(4px);
-  }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
-.mv-portal-rig:hover .mv-portal-art {
-  transform: translate3d(calc(var(--mv-px) * 7px), calc(var(--mv-py) * 5px), 0) scale(1.1);
-  filter: brightness(1.08) contrast(1.04);
+.mv-portal-light-pass {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 36%, rgba(var(--mv-accent-rgb), .18) 48%, rgba(var(--mv-accent-rgb), .38) 50%, transparent 64%);
+  animation: mv-portal-light-pass 520ms ease-out both;
+}
+
+@keyframes mv-portal-light-pass {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 
 /* Autonomous subtle universe-specific interior atmosphere */
@@ -1051,25 +1021,7 @@
   height: 100%;
   border-radius: 50%;
   display: block;
-  transform: scale(1);
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72));
-}
-
-.mv-portal-btn:hover .mv-portal-orb,
-.mv-portal-btn:focus-visible .mv-portal-orb {
-  transform: scale(1.045);
-  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
-}
-
-.mv-portal-btn[data-selected="true"] .mv-portal-orb {
-  transform: scale(1.062);
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mv-portal-btn:active .mv-portal-orb {
-  transform: scale(0.975);
-  transition: transform 90ms ease-out;
 }
 
 /* Layer 1: Authoritative Resting Artwork (1:1 pixel aligned 220x220 sprite) */
@@ -1797,6 +1749,9 @@
   .mv-env-img,
   .mv-active-story,
   .mv-portal-rig,
+  .mv-portal-art--incoming,
+  .mv-portal-crossfade-out,
+  .mv-portal-light-pass,
   .mv-prop,
   .mv-interior-fx,
   .mv-portal-glow-layer img,

@@ -42,7 +42,7 @@ function Laurel({ right = false }: { right?: boolean }) {
   ].map(([x, y, rotate], index) => <ellipse key={index} cx={x} cy={y} rx="1.45" ry="3.8" fill="currentColor" transform={`rotate(${rotate} ${x} ${y})`} />)}</svg>;
 }
 export function Brand() {
-  return <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><strong>FRAME<span>.</span></strong><small>A CINEMATIC<br/> WEB DEVELOPMENT<br/> COMPETITION</small></Link>;
+  return <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><strong>FRAME<span>.</span></strong></Link>;
 }
 
 function handleSurfacePointer(event: ReactPointerEvent<HTMLElement>) {
@@ -63,7 +63,9 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
   const pathname = usePathname();
   const router = useRouter();
   const stage = useRef(initial.phase + initial.challengesOpen);
-  const sidebarRef = useRef<HTMLElement>(null);
+  const navigationRef = useRef<HTMLDivElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const warmedNavigation = useRef(false);
   const [menu, setMenu] = useState(false);
   const [event, setEvent] = useState(initial);
   useEffect(() => {
@@ -111,6 +113,30 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
     setMenu(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!menu) return;
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !navigationRef.current?.contains(event.target)) setMenu(false);
+    }
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenu(false);
+      if (navigationRef.current?.contains(document.activeElement)) menuButton.current?.focus();
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
+  }, [menu]);
+
+  function prefetchNavigation() {
+    if (warmedNavigation.current) return;
+    warmedNavigation.current = true;
+    for (const href of prefetchedPages) router.prefetch(href);
+  }
+
   const stats = [
     { value: event.stats.teams, label: "Teams", icon: Users, prize: false },
     { value: event.stats.submissions, label: "Submissions", icon: CodeXml, prize: false },
@@ -119,47 +145,50 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
     { value: event.stats.prize, label: "Total prize pool", icon: Trophy, prize: true }
   ] as const;
 
-  const setNavHover = (active: boolean) => {
-    if (!sidebarRef.current) return;
-    if (active) sidebarRef.current.setAttribute("data-nav-hover", "true");
-    else sidebarRef.current.removeAttribute("data-nav-hover");
-  };
-
   return <EventContext.Provider value={event}>
     <SharedTransitionProvider>
       <a className="skip-link" href="#main">Skip to content</a>
-      <aside ref={sidebarRef} className={menu ? "sidebar menu-open" : "sidebar"}>
-        <Brand/>
-        <button className="mobile-menu icon-button" aria-expanded={menu} aria-controls="site-navigation" aria-label={menu ? "Close navigation" : "Open navigation"} onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
-        <AnimatedTabIndicator
-          as="nav"
-          id="site-navigation"
-          aria-label="Main navigation"
-          indicatorClass="cin-nav-indicator"
-          activeKey={pathname + String(menu)}
-        >
-          {navigation.map(({ name, href, icon: Icon }) => {
-            const active = href === "/" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-            return (
-              <Link
-                href={href}
-                prefetch={prefetchedPages.has(href) ? true : undefined}
-                key={href}
-                aria-current={active ? "page" : undefined}
-                onClick={() => { if (pathname === href) setMenu(false); }}
-                onPointerEnter={e => { handleSurfacePointer(e); setNavHover(true); }}
-                onPointerMove={handleSurfacePointer}
-                onPointerLeave={e => { clearSurfacePointer(e); setNavHover(false); }}
-              >
-                <Icon size={19}/>{name}<NavigationPending/>
-              </Link>
-            );
-          })}
-        </AnimatedTabIndicator>
-        <div className="projector" aria-hidden="true"><i/><i/><i/><i/></div>
-      </aside>
       <div className="site">
         <header className="topbar">
+          <div className="topbar-start">
+            <div ref={navigationRef} className="top-navigation-control" onBlur={event => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenu(false);
+            }}>
+              <button ref={menuButton} type="button" className="navigation-toggle icon-button"
+                aria-expanded={menu} aria-controls="site-navigation" aria-label={menu ? "Close navigation" : "Open navigation"}
+                onPointerEnter={prefetchNavigation} onFocus={prefetchNavigation}
+                onClick={() => { prefetchNavigation(); setMenu(!menu); }}>
+                {menu ? <X size={19}/> : <Menu size={19}/>}<span>Menu</span>
+              </button>
+              <div className="top-navigation-popover" hidden={!menu}>
+                <AnimatedTabIndicator
+                  as="nav"
+                  id="site-navigation"
+                  className="top-navigation"
+                  aria-label="Main navigation"
+                  indicatorClass="cin-nav-indicator"
+                  activeKey={pathname + String(menu)}
+                >
+                  {navigation.map(({ name, href, icon: Icon }) => {
+                    const active = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
+                    return <Link
+                      href={href}
+                      prefetch={prefetchedPages.has(href) ? true : undefined}
+                      key={href}
+                      aria-current={active ? "page" : undefined}
+                      onNavigate={() => { if (pathname === href) setMenu(false); }}
+                      onPointerEnter={handleSurfacePointer}
+                      onPointerMove={handleSurfacePointer}
+                      onPointerLeave={clearSurfacePointer}
+                    >
+                      <Icon size={19}/>{name}<NavigationPending/>
+                    </Link>;
+                  })}
+                </AnimatedTabIndicator>
+              </div>
+            </div>
+            <Brand/>
+          </div>
           <div className="statistics" aria-label="Competition statistics"><Laurel/>
             {stats.map(({ label, value, icon: Icon, prize }) => (
               <div

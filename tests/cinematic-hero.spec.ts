@@ -70,7 +70,8 @@ test("only the filmstrip follows the pointer while the scene and controls stay f
 
   await hero.getByRole("link", { name: "Explore Challenges" }).click();
   await expect(page).toHaveURL(/challenges$/);
-  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home", exact: true }).click();
   await expect(scene).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -85,7 +86,8 @@ test("only the filmstrip follows the pointer while the scene and controls stay f
 
   await hero.getByRole("link", { name: "Register Team" }).click();
   await expect(page).toHaveURL(/register$/);
-  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home", exact: true }).click();
   await hero.getByRole("link", { name: "Submit Project" }).click();
   await expect(page).toHaveURL(/\/login\?next=/);
   expect(new URL(page.url()).searchParams.get("next")).toBe("/workspace?section=submission");
