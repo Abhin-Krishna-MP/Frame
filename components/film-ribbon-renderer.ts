@@ -71,6 +71,7 @@ async function createAtlas() {
 const vertexShader = `
   uniform float time;
   uniform vec2 pointer;
+  uniform float motionStrength;
   attribute float along;
   varying vec2 filmUv;
   varying vec3 filmPosition;
@@ -84,6 +85,7 @@ const vertexShader = `
     film.xy += pointer * mix(.046, .24, foreground);
     film.y += wave * mix(.023, .072, foreground) + roll * .025;
     film.z += sin(along * 14. + time * .83) * .105 + roll * .16;
+    film = mix(position, film, motionStrength);
     filmUv = uv;
     filmAlong = along;
     filmPosition = film;
@@ -149,7 +151,10 @@ export async function createFilmRibbon(canvas: HTMLCanvasElement, portrait: HTML
   const scene = new Scene();
   const camera = new PerspectiveCamera(cameraFov, 1, .1, 30);
   camera.position.z = cameraDepth;
-  const uniforms = { atlas: { value: atlas }, time: { value: 0 }, pointer: { value: [0, 0] }, reveal: { value: 1 } };
+  const uniforms = {
+    atlas: { value: atlas }, time: { value: 0 }, pointer: { value: [0, 0] },
+    motionStrength: { value: 1 }, reveal: { value: 1 },
+  };
   const material = new ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: DoubleSide });
   const ribbon = new Mesh(new BufferGeometry(), material);
 
@@ -189,6 +194,8 @@ export async function createFilmRibbon(canvas: HTMLCanvasElement, portrait: HTML
         height = view.height;
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
+        // Keep the bends stable in shallow viewports and on compact screens while the film still advances.
+        uniforms.motionStrength.value = Math.min(compact ? .8 : 1, Math.max(0, (5 - camera.aspect) / 1.6) ** 2);
         ribbon.geometry.dispose();
         ribbon.geometry = ribbonGeometry(width, height, compact, tablet, frames.length);
         const budget = compact ? 680_000 : 1_350_000;

@@ -1,4 +1,4 @@
-import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Vector3 } from "three";
+import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Vector2, Vector3 } from "three";
 
 type Knot = [x: number, y: number, depth: number];
 export const cameraDepth = 11;
@@ -8,29 +8,26 @@ export const viewScale = 2 * Math.tan(cameraFov * Math.PI / 360);
 // Screen-space staging is projected onto depth planes before the spline is sampled.
 const desktop: Knot[] = [
   [-.17, 1.03, 4.2], [.035, .883, 3.6], [.231, .82, 2.8], [.41, .777, 2.05],
-  [.581, .708, 1.8], [.708, .609, 1.5], [.768, .502, .69], [.761, .404, -.32],
-  [.701, .351, -1.1], [.604, .325, -1.48], [.49, .335, -1.65], [.379, .385, -1.42],
-  [.322, .451, -1.02], [.307, .526, -.57], [.352, .589, -.7], [.439, .611, -1.13],
-  [.539, .564, -1.55], [.619, .503, -1.68], [.651, .438, -1.54], [.643, .383, -1.41],
-  [.597, .337, -1.22], [.554, .278, -.94], [.566, .214, -.67], [.621, .163, -.58], [.711, .128, -.78],
-  [.816, .101, -1.35], [.894, .057, -1.9], [.947, -.15, -2.8],
+  [.581, .708, 1.8], [.708, .609, 1.5], [.768, .502, .69], [.755, .437, -.32],
+  [.696, .411, -1.12], [.61, .433, -1.48], [.514, .484, -1.65], [.426, .507, -1.42],
+  [.36, .476, -1.16], [.333, .412, -.96], [.352, .34, -.83], [.413, .282, -.65],
+  [.505, .234, -.57], [.617, .206, -.66], [.737, .169, -.93], [.844, .114, -1.35],
+  [.916, .035, -1.89], [.953, -.15, -2.8],
 ];
 
 const tablet: Knot[] = [
   [-.16, 1.05, 3.65], [.047, .912, 3.1], [.286, .831, 2.48], [.514, .753, 1.78],
-  [.697, .68, 1.42], [.796, .569, .42], [.789, .469, -.3], [.699, .421, -1.15],
-  [.546, .422, -1.63], [.423, .465, -1.4], [.361, .54, -.87], [.382, .617, -.68],
-  [.494, .648, -1.2], [.611, .586, -1.6], [.695, .493, -1.35], [.675, .394, -.94],
-  [.618, .322, -.7], [.623, .245, -.6], [.73, .18, -.85], [.867, .142, -1.42],
-  [.967, .074, -2.02], [1.035, -.12, -2.65],
+  [.697, .68, 1.42], [.796, .569, .42], [.779, .499, -.36], [.702, .47, -1.15],
+  [.608, .501, -1.58], [.515, .55, -1.63], [.444, .54, -1.37], [.403, .484, -1.09],
+  [.412, .409, -.91], [.471, .339, -.79], [.564, .281, -.74], [.676, .235, -.78],
+  [.793, .186, -1.04], [.899, .121, -1.53], [.979, .025, -2.02], [1.035, -.12, -2.65],
 ];
 
 const mobile: Knot[] = [
   [-.25, .765, 2.7], [.014, .731, 2.05], [.332, .711, 1.48], [.648, .66, 1.13],
-  [.87, .563, .42], [.878, .478, -.42], [.739, .428, -1.37], [.49, .444, -1.43],
-  [.259, .475, -1.01], [.117, .533, -.62], [.161, .592, -.71], [.36, .606, -1.11],
-  [.603, .553, -1.6], [.767, .463, -1.42], [.783, .387, -1.31], [.952, .32, -1.62],
-  [1.24, .246, -2.22],
+  [.87, .563, .42], [.846, .518, -.44], [.691, .515, -1.29], [.469, .554, -1.54],
+  [.305, .557, -1.22], [.215, .52, -.89], [.267, .472, -.80], [.458, .441, -.95],
+  [.691, .419, -1.18], [.898, .394, -1.51], [1.24, .335, -2.22],
 ];
 
 export function ribbonGeometry(width: number, height: number, compact: boolean, tabletLayout: boolean, frames: number) {
@@ -48,20 +45,42 @@ export function ribbonGeometry(width: number, height: number, compact: boolean, 
   const progress: number[] = [];
   const indices: number[] = [];
   const repeats = spline.getLength() / (baseWidth * 1.72 * frames);
-  const orientation = new Vector3(.045, 1, -.44).normalize();
-  const center = new Vector3();
+  const centers = spline.getSpacedPoints(segments);
+  const screen = centers.map(({ x, y, z }) => {
+    const scale = (cameraDepth - z) * viewScale;
+    return new Vector2(x / scale, y / scale);
+  });
   const tangent = new Vector3();
+  const toCamera = new Vector3();
   const side = new Vector3();
+
+  // The inner rail would fold back on itself if it reached the turn's center.
+  // Cap the width there and spread the taper to adjacent samples on both sides.
+  const limits = screen.map((point, i) => {
+    const before = screen[Math.max(0, i - 1)];
+    const after = screen[Math.min(segments, i + 1)];
+    const area = Math.abs((point.x - before.x) * (after.y - point.y) - (point.y - before.y) * (after.x - point.x));
+    const radius = area ? before.distanceTo(point) * point.distanceTo(after) * before.distanceTo(after) / (2 * area) : Infinity;
+    return Math.min(baseWidth * .515 / ((cameraDepth - centers[i].z) * viewScale), radius * .56);
+  });
+  for (let i = 1; i <= segments; i++) {
+    limits[i] = Math.min(limits[i], limits[i - 1] + screen[i].distanceTo(screen[i - 1]) * .42);
+  }
+  for (let i = segments - 1; i >= 0; i--) {
+    limits[i] = Math.min(limits[i], limits[i + 1] + screen[i].distanceTo(screen[i + 1]) * .42);
+  }
 
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
-    spline.getPointAt(t, center);
-    spline.getTangentAt(t, tangent);
+    const center = centers[i];
+    tangent.subVectors(centers[Math.min(segments, i + 1)], centers[Math.max(0, i - 1)]).normalize();
 
-    // Project a stable up axis onto the tangent plane, then add a controlled roll.
-    side.copy(orientation).addScaledVector(tangent, -orientation.dot(tangent)).normalize();
+    // Keep the width across the visible path through the bends, then add a small roll.
+    toCamera.set(-center.x, -center.y, cameraDepth - center.z);
+    side.crossVectors(toCamera, tangent).normalize();
     side.applyAxisAngle(tangent, .16 * Math.sin(t * 15 - .7) + .12 * Math.sin(t * 23));
-    side.multiplyScalar(baseWidth * (.47 + .045 * Math.sin(t * 10 + .8)));
+    const halfWidth = baseWidth * (.47 + .045 * Math.sin(t * 10 + .8));
+    side.multiplyScalar(Math.min(halfWidth, limits[i] * (cameraDepth - center.z) * viewScale));
     vertices.push(
       center.x - side.x, center.y - side.y, center.z - side.z,
       center.x + side.x, center.y + side.y, center.z + side.z,
