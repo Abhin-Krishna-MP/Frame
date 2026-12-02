@@ -4,7 +4,6 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
 
   test("multiverse selector independent ignition, persistent filmstrip, all 6 universes, keyboard, and global motion", async ({ page }) => {
-    await page.addInitScript(() => sessionStorage.setItem("frame-ribbon-entrance", "true"));
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/");
@@ -200,7 +199,6 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
       reducedMotion: "no-preference"
     });
     const page = await context.newPage();
-    await page.addInitScript(() => sessionStorage.setItem("frame-ribbon-entrance", "true"));
     await page.goto("/");
 
     const exploreBtn = page.getByRole("link", { name: "Explore Challenges" });

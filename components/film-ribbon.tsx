@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import type { createFilmRibbon } from "./film-ribbon-renderer";
 
 type Ribbon = Awaited<ReturnType<typeof createFilmRibbon>>;
-const entranceKey = "frame-ribbon-entrance";
+// A refresh creates a new document. Client-side navigation keeps the current one.
+let entrancePlayed = false;
 
 export function FilmRibbon() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -87,9 +88,7 @@ export function FilmRibbon() {
 
     async function initialise() {
       loading = true;
-      try {
-        entrance = sessionStorage.getItem(entranceKey) === null;
-      } catch { /* Keep the static composition until the renderer is ready. */ }
+      entrance = !entrancePlayed;
       if (entrance) {
         scene.setAttribute("data-awaiting-ribbon", "");
         awaiting = window.setTimeout(clearWaiting, 1600);
@@ -110,8 +109,8 @@ export function FilmRibbon() {
         ribbon.render(0, 0, elapsed, entrance);
         clearWaiting();
         canvas.setAttribute("data-ready", "");
-        if (!entrance) canvas.setAttribute("data-settled", "");
-        try { sessionStorage.setItem(entranceKey, "true"); } catch { /* No storage required. */ }
+        if (entrance) entrancePlayed = true;
+        else canvas.setAttribute("data-settled", "");
         update();
       } catch {
         showFallback();

@@ -52,12 +52,12 @@ test("the projected ribbon stays continuous without folded or overlapping rails"
 });
 
 test("the 3D ribbon renders and falls back to the illustration after WebGL context loss", async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("frame-ribbon-entrance", "true"));
   await page.goto("/");
   const canvas = page.locator(".cinematic-ribbon");
   const portrait = page.locator(".cinematic-director");
   const illustration = page.locator(".cinematic-film-near");
   await expect(canvas).toHaveAttribute("data-ready", "");
+  await expect(canvas).toHaveAttribute("data-settled", "", { timeout: 20000 });
   await expect(canvas).toHaveCSS("opacity", "1");
   await expect(illustration).toHaveCSS("opacity", "0");
   await expect(portrait).toHaveCSS("opacity", "0");

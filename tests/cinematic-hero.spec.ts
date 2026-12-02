@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 test.use({ viewport: { width: 1440, height: 400 }, reducedMotion: "no-preference" });
 
 test("parallax follows the pointer without shifting the hero controls", async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("frame-ribbon-entrance", "true"));
   await page.goto("/");
   const scene = page.locator(".cinematic-scene");
   const dust = scene.locator(".cinematic-dust i").first();

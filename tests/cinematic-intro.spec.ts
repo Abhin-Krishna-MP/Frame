@@ -8,7 +8,7 @@ test.use({
   }
 });
 
-test("the spline entrance plays behind accessible controls and settles for the session", async ({ page }) => {
+test("the spline entrance plays behind accessible controls and replays after a refresh", async ({ page }) => {
   await page.goto("/");
   const canvas = page.locator(".cinematic-ribbon");
   const explore = page.getByRole("link", { name: "Explore Challenges" });
@@ -26,7 +26,8 @@ test("the spline entrance plays behind accessible controls and settles for the s
   expect(await heading.boundingBox()).toEqual(bounds);
   await page.reload();
   await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
-  await expect(canvas).toHaveAttribute("data-settled", "");
+  await expect(canvas).not.toHaveAttribute("data-settled", "");
+  await expect(canvas).toHaveAttribute("data-settled", "", { timeout: 20000 });
 });
 
 test("a failed frame asset keeps the layered illustration and navigation usable", async ({ page }) => {
