@@ -14,10 +14,18 @@ const noStore = { "Cache-Control": "private, no-store" };
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: noStore });
 
 function failure(error: unknown) {
-  if (error instanceof Problem) return json({ error: error.message }, error.status);
-  if (error instanceof z.ZodError) {
-    const issue = error.issues[0];
-    return json({ error: `${issue.path.join(".") || "Input"}: ${issue.message}` }, 400);
+  if (
+    error instanceof Problem ||
+    (error instanceof Error && error.name === "Problem" && typeof (error as Partial<Problem>).status === "number")
+  ) {
+    return json({ error: error.message }, (error as Problem).status);
+  }
+  if (
+    error instanceof z.ZodError ||
+    (error instanceof Error && error.name === "ZodError" && Array.isArray((error as z.ZodError).issues))
+  ) {
+    const issue = (error as z.ZodError).issues[0];
+    return json({ error: `${issue?.path.join(".") || "Input"}: ${issue?.message || "Invalid input"}` }, 400);
   }
   console.error("FRAME request failed", error);
   return json({ error: "FRAME could not complete this request." }, 500);

@@ -82,7 +82,7 @@ export function transaction<T>(work: () => T): T {
     connection.exec("COMMIT");
     return result;
   } catch (error) {
-    connection.exec("ROLLBACK");
+    try { connection.exec("ROLLBACK"); } catch {}
     throw error;
   }
 }

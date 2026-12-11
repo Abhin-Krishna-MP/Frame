@@ -8,6 +8,7 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/");
+    await expect(page.locator(".cin-nav-indicator")).toHaveAttribute("data-ready", "true");
 
     // 1. Primary MagneticButton tracks cursor and resets smoothly without shifting inner label
     const exploreBtn = page.getByRole("link", { name: "Explore Challenges" });
@@ -216,6 +217,7 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     });
     const page = await context.newPage();
     await page.goto("/");
+    await expect(page.locator(".cin-nav-indicator")).toHaveAttribute("data-ready", "true");
 
     const mvSection = page.locator("#choose-universe");
     await mvSection.scrollIntoViewIfNeeded();

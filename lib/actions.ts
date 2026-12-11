@@ -6,7 +6,10 @@ import { all, config, count, encode, entryById, entryFor, listChallenges, one, r
 import { accountSchema, challengeSchema, eventSchema, eventState, projectSchema, teamSchema, type Actor, type Role, type Team } from "./model";
 
 export class Problem extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string) {
+    super(message);
+    this.name = "Problem";
+  }
 }
 export const demand: (condition: unknown, message: string, status?: number) => asserts condition = (condition, message, status = 400) => {
   if (!condition) throw new Problem(status, message);
