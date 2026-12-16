@@ -139,7 +139,7 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
       Math.abs(targetPx - px) +
       Math.abs(targetPy - py);
 
-    if (remaining > 0.003 || hovering) {
+    if (remaining > 0.003) {
       raf = requestAnimationFrame(step);
     } else {
       nx = targetNx;
@@ -162,13 +162,8 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
     targetPy = ry;
     targetNx = rx * 2 - 1;
     targetNy = ry * 2 - 1;
-    if (!raf) raf = requestAnimationFrame(step);
-  };
-
-  const onEnter = (event: PointerEvent) => {
-    if (!canAnimate() || event.pointerType !== "mouse") return;
     hovering = true;
-    updatePointer(event);
+    if (!raf) raf = requestAnimationFrame(step);
   };
 
   const onLeave = () => {
@@ -180,14 +175,14 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
     }
   };
 
-  element.addEventListener("pointerenter", onEnter, { passive: true });
+  element.addEventListener("pointerenter", updatePointer, { passive: true });
   element.addEventListener("pointermove", updatePointer, { passive: true });
   element.addEventListener("pointerleave", onLeave, { passive: true });
   element.addEventListener("pointercancel", onLeave, { passive: true });
 
   return () => {
     cancelAnimationFrame(raf);
-    element.removeEventListener("pointerenter", onEnter);
+    element.removeEventListener("pointerenter", updatePointer);
     element.removeEventListener("pointermove", updatePointer);
     element.removeEventListener("pointerleave", onLeave);
     element.removeEventListener("pointercancel", onLeave);
@@ -275,6 +270,7 @@ type SharedBtnProps = {
 type LinkBtnProps = SharedBtnProps &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof SharedBtnProps> & {
     href: string;
+    prefetch?: boolean;
   };
 
 type NativeBtnProps = SharedBtnProps &
@@ -320,7 +316,7 @@ export function CinematicButton(props: CinematicButtonProps) {
 
   if (typeof href === "string") {
     const isExternal = /^(https?:)?\/\//.test(href);
-    const anchorProps = rest as Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof SharedBtnProps>;
+    const { prefetch, ...anchorProps } = rest as Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof SharedBtnProps> & { prefetch?: boolean };
     if (isExternal || anchorProps.target === "_blank") {
       return (
         <a ref={ref as React.RefObject<HTMLAnchorElement>} href={href} className={classes} {...anchorProps}>
@@ -329,7 +325,7 @@ export function CinematicButton(props: CinematicButtonProps) {
       );
     }
     return (
-      <Link ref={ref as React.RefObject<HTMLAnchorElement>} href={href} className={classes} {...anchorProps}>
+      <Link ref={ref as React.RefObject<HTMLAnchorElement>} href={href} className={classes} prefetch={prefetch} {...anchorProps}>
         {content}
       </Link>
     );
@@ -650,27 +646,40 @@ type SharedPayload = {
   timestamp: number;
 };
 
-export type PortalEntryPayload = {
-  href: string;
-  artSrc: string;
-  envSrc: string;
-  accentRgb: string;
-  rect: { left: number; top: number; width: number; height: number };
-};
+type PortalCut = { accentRgb: string; opening: boolean };
 
 const SharedTransitionContext = createContext<{
   capture: (key: string, img: HTMLImageElement | null, radius?: string) => void;
   consume: (key: string) => SharedPayload | null;
-  triggerPortalEntry: (payload: PortalEntryPayload, navigate: () => void) => void;
+  triggerPortalEntry: (accentRgb: string, navigate: () => void) => void;
 } | null>(null);
 
 export function SharedTransitionProvider({ children }: { children: ReactNode }) {
   const payload = useRef<SharedPayload | null>(null);
-  const [portalCamera, setPortalCamera] = useState<
-    (PortalEntryPayload & { stage: "expand" | "fade" }) | null
-  >(null);
+  const [portalCut, setPortalCut] = useState<PortalCut | null>(null);
+  const portalTimers = useRef<number[]>([]);
   const pathname = usePathname();
   const prevPath = useRef(pathname);
+
+  const clearPortalTimers = useCallback(() => {
+    for (const timer of portalTimers.current) window.clearTimeout(timer);
+    portalTimers.current = [];
+  }, []);
+
+  const openShutter = useCallback(() => {
+    clearPortalTimers();
+    setPortalCut(current => current ? { ...current, opening: true } : null);
+    portalTimers.current = [window.setTimeout(() => {
+      delete document.documentElement.dataset.portalEntry;
+      setPortalCut(null);
+      portalTimers.current = [];
+    }, 280)];
+  }, [clearPortalTimers]);
+
+  useEffect(() => () => {
+    clearPortalTimers();
+    delete document.documentElement.dataset.portalEntry;
+  }, [clearPortalTimers]);
 
   const capture = useCallback((key: string, img: HTMLImageElement | null, radius = "11px") => {
     if (!img || isReducedMotion()) return;
@@ -693,68 +702,39 @@ export function SharedTransitionProvider({ children }: { children: ReactNode }) 
     return item;
   }, []);
 
-  const triggerPortalEntry = useCallback((entry: PortalEntryPayload, navigate: () => void) => {
+  const triggerPortalEntry = useCallback((accentRgb: string, navigate: () => void) => {
     if (isReducedMotion()) {
       navigate();
       return;
     }
+    if (portalTimers.current.length) return;
     document.documentElement.dataset.portalEntry = "1";
-    setPortalCamera({ ...entry, stage: "expand" });
-    window.setTimeout(() => {
-      navigate();
-    }, 330);
-    // Fallback fade-out if route is unchanged or slow
-    window.setTimeout(() => {
-      delete document.documentElement.dataset.portalEntry;
-      setPortalCamera(current => (current ? { ...current, stage: "fade" } : null));
-    }, 1150);
-  }, []);
+    setPortalCut({ accentRgb, opening: false });
+    portalTimers.current = [
+      window.setTimeout(navigate, 160),
+      window.setTimeout(openShutter, 1050)
+    ];
+  }, [openShutter]);
 
   useEffect(() => {
-    if (prevPath.current !== pathname && portalCamera) {
-      let innerRaf = 0;
-      let clearTimer = 0;
-      const outerRaf = requestAnimationFrame(() => {
-        innerRaf = requestAnimationFrame(() => {
-          setPortalCamera(current => (current ? { ...current, stage: "fade" } : null));
-          clearTimer = window.setTimeout(() => {
-            delete document.documentElement.dataset.portalEntry;
-            setPortalCamera(null);
-          }, 340);
-        });
-      });
-      prevPath.current = pathname;
-      return () => {
-        cancelAnimationFrame(outerRaf);
-        cancelAnimationFrame(innerRaf);
-        window.clearTimeout(clearTimer);
-      };
-    }
+    const changed = prevPath.current !== pathname;
     prevPath.current = pathname;
-  }, [pathname, portalCamera]);
+    if (changed && portalTimers.current.length) openShutter();
+  }, [pathname, openShutter]);
 
   return (
     <SharedTransitionContext.Provider value={{ capture, consume, triggerPortalEntry }}>
       {children}
-      {portalCamera && (
+      {portalCut && (
         <div
-          className={`cin-portal-camera cin-portal-camera--${portalCamera.stage}`}
-          style={{
-            "--pc-left": `${portalCamera.rect.left}px`,
-            "--pc-top": `${portalCamera.rect.top}px`,
-            "--pc-size": `${portalCamera.rect.width}px`,
-            "--pc-accent": portalCamera.accentRgb
-          } as CSSProperties}
+          className="cin-portal-shutter"
+          data-opening={portalCut.opening ? "true" : undefined}
+          style={{ "--portal-cut-accent": portalCut.accentRgb } as CSSProperties}
           aria-hidden="true"
         >
-          <div className="cin-portal-camera-backdrop" />
-          <div className="cin-portal-camera-iris">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={portalCamera.envSrc} alt="" className="cin-portal-camera-env" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={portalCamera.artSrc} alt="" className="cin-portal-camera-art" />
-            <span className="cin-portal-camera-ring" />
-          </div>
+          <span className="cin-portal-shutter-panel cin-portal-shutter-panel--top"/>
+          <span className="cin-portal-shutter-panel cin-portal-shutter-panel--bottom"/>
+          <span className="cin-portal-shutter-seam"/>
         </div>
       )}
     </SharedTransitionContext.Provider>
@@ -852,6 +832,7 @@ export function FilmTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isWorkspace = pathname.startsWith("/workspace");
   const isHome = pathname === "/";
+  const isPublicTab = ["/rules", "/gallery", "/awards", "/faq"].includes(pathname);
 
   // Homepage handles its own opening and hero entry without wrapping the hero in an extra slide animation.
   if (isHome) {
@@ -861,7 +842,7 @@ export function FilmTransition({ children }: { children: ReactNode }) {
   return (
     <div
       key={pathname}
-      className={isWorkspace ? "cin-page-stage cin-page-stage--workspace" : "cin-page-stage"}
+      className={isWorkspace ? "cin-page-stage cin-page-stage--workspace" : isPublicTab ? "cin-page-stage cin-page-stage--public-tab" : "cin-page-stage"}
     >
       {children}
     </div>

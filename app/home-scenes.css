@@ -1,0 +1,98 @@
+.home-scenes .showcase-section {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--row-title) minmax(0, 1fr);
+  gap: clamp(12px, 1.68vw, 29px);
+  padding-inline: var(--gutter);
+}
+
+@media (max-width: 760px) {
+  .home-scenes .showcase-section {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 18px;
+  }
+}
+
+@media (min-width: 901px) {
+  .home-scenes {
+    --scene-height: calc(100vh - var(--topbar-height));
+    --scene-height: calc(100svh - var(--topbar-height));
+    --scene-padding: clamp(24px, 5svh, 72px);
+  }
+
+  .home-scenes :is(.hero, .mv-section, .roadmap-section, .showcase-section) {
+    min-block-size: var(--scene-height);
+  }
+
+  .home-scenes .hero {
+    align-items: center;
+    padding: var(--scene-padding) clamp(16px, 1.5vw, 30px) clamp(25px, 24svh, 226px) clamp(30px, 2.8vw, 64px);
+  }
+
+  .home-scenes .hero h1 {
+    font-size: clamp(42px, min(3.85vw, 10svh), 80px);
+  }
+
+  .home-scenes .hero-deadline {
+    align-self: center;
+    margin-block-end: 0;
+  }
+
+  .home-scenes .mv-section {
+    justify-content: center;
+    gap: clamp(12px, 3svh, 32px);
+    padding-block: var(--scene-padding);
+  }
+
+  .home-scenes .showcase-section {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    row-gap: clamp(18px, 5svh, 64px);
+    padding-block: var(--scene-padding);
+  }
+
+  .home-scenes .showcase-section > .section-heading {
+    text-align: center;
+    margin: 0;
+  }
+
+  .home-scenes .showcase-section .section-heading h2 {
+    font-size: clamp(35px, 5vw, 76px);
+  }
+
+  .home-scenes .showcase-section .section-heading p {
+    margin-inline: auto;
+  }
+
+  .home-scenes :is(.gallery-preview, .awards-preview) {
+    min-block-size: clamp(240px, 49svh, 550px);
+  }
+
+  .home-scenes .awards-preview {
+    background-size: auto, auto 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .showcase-grid :is(.gallery-preview, .awards-preview)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: linear-gradient(112deg, transparent 27%, #f5be5d10 42%, #ffe2a543 51%, transparent 66%);
+    transform: translateX(-110%);
+    pointer-events: none;
+  }
+
+  .cin-reveal[data-revealed] .showcase-grid :is(.gallery-preview, .awards-preview)::after {
+    animation: showcase-light-sweep 1.05s .2s cubic-bezier(.23,.65,.29,1) both;
+  }
+
+  .cin-reveal[data-revealed] .showcase-grid .awards-preview::after { animation-delay: .38s; }
+
+  @keyframes showcase-light-sweep {
+    from { opacity: 0; transform: translateX(-110%); }
+    37% { opacity: 1; }
+    to { opacity: 0; transform: translateX(110%); }
+  }
+}

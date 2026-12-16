@@ -149,9 +149,11 @@ function ConfigRows({ title, amount, records, update, min }: { title: string; am
 const blankChallenge: Challenge = { slug: "", name: "", summary: "", scenario: "", objectives: "", features: "", requirements: "", art: "custom", order: 6, hidden: true, custom: false };
 function ChallengeEditor({ challenge, execute, busy, fresh = false }: { challenge: Challenge; execute: Execute; busy: boolean; fresh?: boolean }) {
   const [art, setArt] = useState(challenge.art);
+  const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<string[]>(challenge.art.startsWith("/") ? [challenge.art.split("/").pop()!] : []);
   return <form className="form-stack" onSubmit={async event => {
     event.preventDefault();
+    if (uploading) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const next = { slug: field(data, "slug"), name: field(data, "name"), summary: field(data, "summary"), scenario: field(data, "scenario"),
@@ -165,18 +167,27 @@ function ChallengeEditor({ challenge, execute, busy, fresh = false }: { challeng
     <label>Card summary<input name="summary" maxLength={170} defaultValue={challenge.summary} required/></label>
     {([["scenario", "Fictional scenario"], ["objectives", "Objectives"], ["features", "Suggested features"], ["requirements", "Functional requirements"]] as const).map(([key, label]) =>
       <label key={key}>{label}<textarea rows={3} name={key} defaultValue={challenge[key]} required/></label>)}
-    <div className="admin-fields"><label>Built-in artwork<select value={art.startsWith("/") ? "custom" : art} onChange={e => { setArt(e.target.value); setUploaded([]); }}>
+    <div className="admin-fields"><label>Built-in artwork<select disabled={uploading} value={art.startsWith("/") ? "custom" : art} onChange={e => { setArt(e.target.value); setUploaded([]); }}>
       {["sherlock", "wick", "interstellar", "inception", "avengers", "custom"].map(value => <option key={value}>{value}</option>)}
-    </select></label><ImageInput ids={uploaded} onChange={setUploaded} label="Upload challenge artwork"/></div>
+    </select></label><ImageInput ids={uploaded} onChange={setUploaded} onUploading={setUploading} label="Upload challenge artwork"/></div>
     <label className="check"><input type="checkbox" name="hidden" defaultChecked={challenge.hidden}/> Hide challenge from the public</label>
     <label className="check"><input type="checkbox" name="custom" defaultChecked={challenge.custom}/> Accept custom universe details</label>
-    <MagneticButton variant="gold" disabled={busy}>Save Challenge</MagneticButton>
+    <MagneticButton variant="gold" disabled={busy || uploading} loading={busy} loadingLabel="Saving…">Save Challenge</MagneticButton>
   </form>;
 }
+function ChallengeRecord({ challenge, execute, busy, fresh = false }: { challenge: Challenge; execute: Execute; busy: boolean; fresh?: boolean }) {
+  const [opened, setOpened] = useState(false);
+  return <details className="workspace-record" onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
+    {fresh
+      ? <summary><strong><Plus size={16}/> New challenge</strong></summary>
+      : <summary><strong>{challenge.name}</strong><span>{challenge.hidden ? "Hidden" : "Visible"} · order {challenge.order}</span></summary>}
+    {opened && <ChallengeEditor challenge={challenge} fresh={fresh} execute={execute} busy={busy}/>}
+  </details>;
+}
 function Challenges({ view, execute, busy }: Pick<AdminProps, "view" | "execute" | "busy">) {
-  return <Section title="Challenge library"><details className="workspace-record"><summary><strong><Plus size={16}/> New challenge</strong></summary><ChallengeEditor challenge={blankChallenge} fresh execute={execute} busy={busy}/></details>
-    {view.challenges.map(challenge => <details className="workspace-record" key={challenge.slug}><summary><strong>{challenge.name}</strong><span>{challenge.hidden ? "Hidden" : "Visible"} · order {challenge.order}</span></summary>
-      <ChallengeEditor challenge={challenge} execute={execute} busy={busy}/></details>)}
+  return <Section title="Challenge library">
+    <ChallengeRecord challenge={blankChallenge} fresh execute={execute} busy={busy}/>
+    {view.challenges.map(challenge => <ChallengeRecord key={challenge.slug} challenge={challenge} execute={execute} busy={busy}/>)}
   </Section>;
 }
 
@@ -208,7 +219,7 @@ function Submissions({ admin, execute, busy }: Base) {
             {project.live && <a className="text-link" href={project.live} target="_blank" rel="noopener noreferrer">Visit website ↗</a>}
             {project.repo && <a className="text-link" href={project.repo} target="_blank" rel="noopener noreferrer">GitHub repository ↗</a>}
           </div>
-          {project.thumbnail && /* eslint-disable-next-line @next/next/no-img-element */ <img className="project-hero admin-project-image" src={imageUrl(project.thumbnail)} alt="Submitted website screenshot"/>}
+          {project.thumbnail && /* eslint-disable-next-line @next/next/no-img-element */ <img className="project-hero admin-project-image" src={imageUrl(project.thumbnail)} alt="Submitted website screenshot" loading="lazy" decoding="async"/>}
           {project.demo && <p className="private-note"><strong>Private demo instructions</strong><br/>{project.demo}</p>}
           <div className="button-row">
             {entry.submittedAt && <CinematicButton type="button" variant="secondary" disabled={busy} onClick={() => void execute("admin-moderate", { entry: entry.id, visible: !entry.visible }, "Gallery visibility updated.")}>{entry.visible ? "Hide from Gallery" : "Approve for Gallery"}</CinematicButton>}

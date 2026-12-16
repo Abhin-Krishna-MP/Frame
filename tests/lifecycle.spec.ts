@@ -70,12 +70,28 @@ test("competition lifecycle preserves private data and enforces role and time bo
   expect(updated.entry?.id).toBe(entry.id);
   expect((await post(page.request, "submission", { project: entry.finalData, final: false, updatedAt: entry.updatedAt })).status()).toBe(409);
 
+  const repeatedFinals = await Promise.all([1, 2].map(() => post(page.request, "submission", {
+    project: updated.entry!.finalData, final: true, updatedAt: entry.updatedAt
+  })));
+  expect(repeatedFinals.map(response => response.status())).toEqual([200, 200]);
+  const competingDrafts = await Promise.all(["Draft in tab A", "Draft in tab B"].map(description => post(page.request, "submission", {
+    project: { ...revision, description }, final: false, updatedAt: updated.entry!.updatedAt
+  })));
+  expect(competingDrafts.map(response => response.status()).sort()).toEqual([200, 409]);
+  const saved: Workspace = await (await page.request.get("/api/workspace")).json();
+  expect(saved.entry?.id).toBe(entry.id);
+  expect(saved.entry?.finalData?.title).toBe(revision.title);
+  expect(saved.revisions).toHaveLength(2);
+  expect((await post(stranger, "login", { email: { $ne: null }, password })).status()).toBe(400);
+
   expect((await post(stranger, "register", { account: { email: secondEmail, password }, team: { name: "Observer Team", leader: "Test Observer", members: [], institution: "" } })).status()).toBe(201);
   expect((await stranger.get("/api/media/" + thumbnail)).status()).toBe(404);
   const otherTeam: Workspace = await (await stranger.get("/api/workspace")).json();
   expect(otherTeam.entry).toBeUndefined();
+  expect((await post(stranger, "submission", { project: revision, final: false })).status()).toBe(400);
+  expect((await post(stranger, "register", { account: { email: "another@example.com", password }, team: { name: "observer team", leader: "Another Team", members: [], institution: "" } })).status()).toBe(409);
 
-  execFileSync(process.execPath, ["scripts/admin.mjs"], { env: { ...process.env, FRAME_DB_PATH: process.env.FRAME_TEST_DB, FRAME_ADMIN_EMAIL: adminEmail, FRAME_ADMIN_PASSWORD: password } });
+  execFileSync(process.execPath, ["--import", "tsx", "scripts/admin.ts"], { env: { ...process.env, MONGODB_URI: process.env.MONGODB_TEST_URI, MONGODB_DB: process.env.FRAME_TEST_DB, FRAME_ADMIN_EMAIL: adminEmail, FRAME_ADMIN_PASSWORD: password } });
   const adminBrowser = await browser.newContext();
   const organiser = await adminBrowser.newPage();
   await organiser.goto("/login");
@@ -94,6 +110,23 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await expect(organiser.getByRole("status")).toHaveText("Project assigned.");
   const control: Workspace = await (await organiser.request.get("/api/workspace")).json();
   const original = control.admin!.event;
+  const challenge = control.challenges.find(item => item.slug === "inception")!;
+  expect((await post(organiser.request, "admin-challenge", { ...challenge, hidden: true })).status()).toBe(200);
+  const hiddenChallenge = await page.request.get("/challenges/inception");
+  expect(await hiddenChallenge.text()).not.toContain(challenge.scenario);
+  expect((await post(organiser.request, "admin-challenge", challenge)).status()).toBe(200);
+  const history = await post(organiser.request, "admin-history", { entry: entry.id });
+  expect((await history.json()).map((record: { version: number }) => record.version)).toEqual([2, 1]);
+
+  const extended = { ...original, deadline: date(-4), galleryAt: date(3), judgingAt: date(4), judgingClose: date(6), resultsAt: date(7), galleryEnabled: false };
+  expect((await post(organiser.request, "admin-event", { event: extended, confirm: true })).status()).toBe(200);
+  expect((await post(stranger, "choose", { challenge: "custom-universe" })).status()).toBe(409);
+  const observer = otherTeam.team!;
+  expect((await post(organiser.request, "admin-team", {
+    id: observer.id, team: observer, active: true, exceptionUntil: date(1)
+  })).status()).toBe(200);
+  expect((await post(stranger, "choose", { challenge: "custom-universe" })).status()).toBe(200);
+
   const judging: Event = { ...original, deadline: date(-3), galleryAt: date(-2), judgingAt: date(-1), judgingClose: date(3), resultsAt: date(4), galleryEnabled: false };
   expect((await post(organiser.request, "admin-event", { event: judging, confirm: false })).status()).toBe(400);
   expect((await post(organiser.request, "admin-event", { event: judging, confirm: true })).status()).toBe(200);
@@ -166,6 +199,8 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await page.getByRole("link", { name: "Ceremony Mode" }).click();
   await page.getByRole("button", { name: "Reveal Winner" }).click();
   await expect(page.getByRole("heading", { name: "Flight Ledger II" })).toBeVisible();
+  expect((await post(organiser.request, "admin-team", { id: observer.id, team: observer, active: false, exceptionUntil: "" })).status()).toBe(200);
+  expect((await stranger.get("/api/workspace")).status()).toBe(401);
   await stranger.dispose();
   await adminBrowser.close();
   await judgeContext.close();

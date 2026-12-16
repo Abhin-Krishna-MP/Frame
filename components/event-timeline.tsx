@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { CalendarDays, Check, CodeXml, SquarePen, Trophy, Upload, UsersRound, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, CodeXml, Play, SquarePen, Trophy, Upload, UsersRound, X } from "lucide-react";
 import { formatDate } from "@/lib/display";
 import type { PublicEvent } from "@/lib/model";
 import { useEvent } from "./shell";
@@ -122,6 +122,7 @@ export function TimelineSection() {
     let aligned = false;
     const observer = new IntersectionObserver(([entry]) => {
       visible.toggleAttribute("data-inview", entry.isIntersecting);
+      if (entry.isIntersecting) visible.setAttribute("data-entered", "");
       if (entry.isIntersecting && !aligned && scroll.scrollWidth > scroll.clientWidth) {
         const target = scroll.querySelector<HTMLElement>(".milestone.current, .milestone.upcoming");
         const current = scroll.querySelector<HTMLElement>(".milestone.current") ?? target;
@@ -185,14 +186,22 @@ export function TimelineSection() {
             const dateText = availableDate(date) ? formattedDate(date, event.timezone) : "To be announced";
             const detailId = `${id}-act-${i}`;
             return <li className={`milestone roadmap-act ${status}`} key={label} data-act={i}
-              style={{ "--roadmap-pin-y": `${filmY(pinX(i)) - 31}px` } as CSSProperties}>
+              style={{
+                "--roadmap-pin-y": `${filmY(pinX(i)) - 31}px`,
+                "--roadmap-act-delay": `${i * 65}ms`
+              } as CSSProperties}>
               <button type="button" className="roadmap-clapper" popoverTarget={detailId}
                 aria-current={status === "current" ? "step" : undefined}
                 onPointerEnter={event => { if (event.pointerType === "mouse") setHovered(i); }}
                 onPointerLeave={() => setHovered(null)} onFocus={() => setHovered(i)} onBlur={() => setHovered(null)}>
                 <span className="roadmap-hinge"><span>ACT {String(i + 1).padStart(2, "0")}</span></span>
                 <span className="roadmap-board">
-                  <span className="roadmap-status">{status === "completed" && <Check size={11} aria-hidden="true"/>}{statusText}</span>
+                  <span className="roadmap-status">
+                    {status === "completed" && <Check size={11} aria-hidden="true"/>}
+                    {status === "current" && <Play className="roadmap-status-stage-icon" size={11} aria-hidden="true"/>}
+                    {status === "upcoming" && <Clock3 className="roadmap-status-stage-icon" size={11} aria-hidden="true"/>}
+                    {statusText}
+                  </span>
                   <Icon className="roadmap-icon" aria-hidden="true"/>
                   <strong>{label}</strong>
                   <span className="roadmap-board-date"><CalendarDays size={12} aria-hidden="true"/>

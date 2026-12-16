@@ -3,18 +3,17 @@
 import { useEffect, useRef } from "react";
 import { FilmRibbon } from "./film-ribbon";
 
-type Layer = "landscape" | "filmstrip" | "director";
+type Layer = "landscape" | "director";
 
 const imageVariants = {
   landscape: [["-small", 840], ["", 1672]],
-  filmstrip: [["-small", 860], ["-medium", 1160], ["", 1500]],
   director: [["-small", 400], ["", 640]],
 } as const;
 
-function SceneImage({ layer, sizes, ambient }: { layer: Layer; sizes: string; ambient?: string }) {
+function SceneImage({ layer, sizes }: { layer: Layer; sizes: string }) {
   const base = "/images/hero/" + layer;
   const sources = imageVariants[layer].map(([suffix, width]) => `${base}${suffix}.webp ${width}w`).join(", ");
-  return <picture className={ambient}>
+  return <picture>
     {layer === "landscape" && <source media="(max-width: 760px)" srcSet={base + "-small.webp"}/>}
     {/* Decorative art has its own pre-sized WebP variants. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -79,7 +78,7 @@ export function CinematicScene() {
     }
 
     function onMove(event: PointerEvent) {
-      if (!active || !finePointer.matches || event.pointerType !== "mouse" || document.body.hasAttribute("data-frame-opening")) return;
+      if (!active || !finePointer.matches || event.pointerType !== "mouse") return;
       pointer = { x: event.clientX, y: event.clientY };
       if (!frame) frame = requestAnimationFrame(ease);
     }
@@ -101,9 +100,9 @@ export function CinematicScene() {
     }
 
     const observer = new IntersectionObserver(([entry]) => {
-      onscreen = entry.intersectionRatio > 0;
+      onscreen = entry.intersectionRatio >= .05;
       updateMotion();
-    }, { threshold: .01 });
+    }, { threshold: .05 });
     observer.observe(hero);
     hero.addEventListener("pointermove", onMove, { passive: true });
     hero.addEventListener("pointerleave", onLeave, { passive: true });
@@ -127,20 +126,20 @@ export function CinematicScene() {
 
   return <div className="cinematic-scene" ref={scene} aria-hidden="true">
     <div className="cinematic-landscape">
-      <SceneImage layer="landscape" sizes="89vw"/>
+      <SceneImage layer="landscape" sizes="100vw"/>
     </div>
     <div className="cinematic-glow"/>
-    <div className="cinematic-film">
-      <div className="cinematic-film-parallax">
-        <div className="cinematic-film-reveal">
-          <SceneImage layer="filmstrip" sizes="(max-width: 760px) 96vw, (max-width: 1000px) 58vw, 53vw" ambient="cinematic-film-float"/>
-        </div>
-      </div>
+    <div className="cinematic-horizon">
+      <span className="cinematic-rays"/>
+      <span className="cinematic-lens-flare"/>
     </div>
+    <div className="cinematic-starfield"><i/><i/></div>
+    <div className="cinematic-film-fallback cinematic-film-far"/>
     <Dust/>
     <div className="cinematic-director">
-      <SceneImage layer="director" sizes="(max-width: 760px) 42vw, (max-width: 1000px) 23vw, 17vw"/>
+      <SceneImage layer="director" sizes="(max-width: 760px) 42vw, (max-width: 1000px) 25vw, 22vw"/>
     </div>
+    <div className="cinematic-film-fallback cinematic-film-near"/>
     <FilmRibbon/>
     <Dust near/>
     <div className="cinematic-scrim"/>

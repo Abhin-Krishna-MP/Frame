@@ -1,7 +1,8 @@
+import { cache } from "react";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
-import { one, run } from "./db";
+import { insert, one, remove, transaction } from "./db";
 import type { Actor } from "./model";
 
 const derive = promisify(scrypt);
@@ -14,30 +15,39 @@ export async function passwordHash(password: string, salt = randomBytes(16).toSt
   return salt + ":" + (await derive(password, salt, 64) as Buffer).toString("hex");
 }
 export async function verifyPassword(password: string, stored?: string) {
-  const candidate = await passwordHash(password, stored?.split(":")[0] ?? "213863f984332ccd35047ef2a738ea29");
-  return timingSafeEqual(Buffer.from(candidate), Buffer.from(stored ?? "0".repeat(candidate.length))) && !!stored;
+  const valid = stored?.match(/^([\da-f]+):[\da-f]{128}$/);
+  const candidate = await passwordHash(password, valid?.[1] ?? "213863f984332ccd35047ef2a738ea29");
+  return timingSafeEqual(Buffer.from(candidate), Buffer.from(valid?.[0] ?? "0".repeat(candidate.length))) && !!valid;
 }
 
-export async function getActor() {
+export const getActor = cache(async () => {
   const value = (await cookies()).get(cookie)?.value;
   if (!value || !/^[\da-f]{64}$/.test(value)) return undefined;
-  return one<Actor>("SELECT a.id,a.email,a.role,a.teamId FROM sessions s JOIN accounts a ON a.id=s.account WHERE s.token=? AND s.expires>? AND a.active=1", hash(value), Date.now());
-}
+  const session = await one("sessions", { _id: hash(value), expires: { $gt: new Date() } });
+  if (!session) return undefined;
+  const account = await one("accounts", { _id: session.account, active: 1 }, { projection: { email: 1, role: 1, teamId: 1 } });
+  return account ? { id: account._id, email: account.email, role: account.role, teamId: account.teamId } satisfies Actor : undefined;
+});
 
 export async function startSession(account: string) {
   const jar = await cookies();
   const previous = jar.get(cookie)?.value;
-  if (previous) run("DELETE FROM sessions WHERE token=?", hash(previous));
-  run("DELETE FROM sessions WHERE expires<=?", Date.now());
   const token = randomBytes(32).toString("hex");
-  run("INSERT INTO sessions VALUES (?,?,?)", hash(token), account, Date.now() + lifetime * 1000);
+  const created = await transaction(async () => {
+    if (!(await one("accounts", { _id: account, active: 1 }, { projection: { _id: 1 } }))) return;
+    if (previous) await remove("sessions", { _id: hash(previous) });
+    await insert("sessions", { _id: hash(token), account, expires: new Date(Date.now() + lifetime * 1000) });
+    return true;
+  });
+  if (!created) return false;
   jar.set(cookie, token, { httpOnly: true, secure: secure(), sameSite: "lax", path: "/", maxAge: lifetime });
+  return true;
 }
 
 export async function endSession() {
   const jar = await cookies();
   const value = jar.get(cookie)?.value;
-  if (value) run("DELETE FROM sessions WHERE token=?", hash(value));
+  if (value) await remove("sessions", { _id: hash(value) });
   jar.delete(cookie);
 }
 

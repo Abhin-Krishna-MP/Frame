@@ -9,7 +9,7 @@ import "./event-timeline.css";
 import "./challenge-cards.css";
 import "./multiverse.css";
 import "./cinematic-hero.css";
-import "./cinematic-intro.css";
+import "./home-scenes.css";
 import { FrameShell } from "@/components/shell";
 import { getActor } from "@/lib/auth";
 import { publicEvent } from "@/lib/competition";
@@ -21,6 +21,6 @@ export const metadata: Metadata = {
   icons: { icon: "/frame.svg" }
 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const actor = await getActor();
-  return <html lang="en"><body><FrameShell initial={publicEvent()} role={actor?.role}>{children}</FrameShell></body></html>;
+  const [actor, event] = await Promise.all([getActor(), publicEvent()]);
+  return <html lang="en"><body><FrameShell initial={event} role={actor?.role}>{children}</FrameShell></body></html>;
 }

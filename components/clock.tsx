@@ -12,7 +12,7 @@ export function useServerTime() {
     const server = Date.parse(event.now);
     const baseline = performance.now();
     setTime(server);
-    const timer = window.setInterval(() => setTime(server + performance.now() - baseline), 250);
+    const timer = window.setInterval(() => setTime(server + Math.floor((performance.now() - baseline) / 1000) * 1000), 250);
     return () => clearInterval(timer);
   }, [event.now]);
   return time;
@@ -63,7 +63,7 @@ export function HeroActions() {
           <AnimatedIcon motion="right"><ArrowRight size={17} /></AnimatedIcon>
         </MagneticButton>
       ) : (
-        <MagneticButton variant="gold" className="submit" href="/gallery">
+        <MagneticButton variant="gold" className="submit" href="/gallery" prefetch>
           <AnimatedIcon motion="right"><ArrowRight size={17} /></AnimatedIcon>
           {event.galleryOpen ? "Explore Gallery" : "View Premiere"}
         </MagneticButton>
