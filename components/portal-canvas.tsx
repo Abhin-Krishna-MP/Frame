@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { ParticleKind, UniverseConfig } from "@/lib/universes";
 
 interface Spark {
@@ -53,8 +53,12 @@ export function MainPortalCanvas({
   transitionBoost: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stateRef = useRef({ universe, inView, primed, transitionBoost });
-  stateRef.current = { universe, inView, primed, transitionBoost };
+  const colors = useMemo(() => ({
+    accent: parseRgb(universe.accentRgb), secondary: parseRgb(universe.secondaryRgb)
+  }), [universe.accentRgb, universe.secondaryRgb]);
+  const stateRef = useRef({ universe, inView, primed, transitionBoost, colors });
+  const updateRef = useRef<() => void>(null);
+  stateRef.current = { universe, inView, primed, transitionBoost, colors };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -65,8 +69,8 @@ export function MainPortalCanvas({
     const sparks: Spark[] = Array.from({ length: 44 }, (_, i) =>
       makeSpark(stateRef.current.universe.particleType, i + 1)
     );
-    let [curAr, curAg, curAb] = parseRgb(stateRef.current.universe.accentRgb);
-    let [curSr, curSg, curSb] = parseRgb(stateRef.current.universe.secondaryRgb);
+    let [curAr, curAg, curAb] = stateRef.current.colors.accent;
+    let [curSr, curSg, curSb] = stateRef.current.colors.secondary;
     let curIntensity = 1;
 
     let raf = 0;
@@ -74,28 +78,36 @@ export function MainPortalCanvas({
     let last = 0;
     let width = 0;
     let height = 0;
+    let visible = typeof IntersectionObserver === "undefined";
+    let resolution = 1;
+    let lateFrames = 0;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const coarse = matchMedia("(pointer: coarse)");
 
+    const fitBuffer = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, coarse.matches ? 1.25 : 1.75) * resolution;
+      const pixelWidth = Math.round(width * dpr);
+      const pixelHeight = Math.round(height * dpr);
+      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       width = rect.width;
       height = rect.height;
-      const dpr = Math.min(window.devicePixelRatio || 1, coarse.matches ? 1.25 : 1.75);
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fitBuffer();
     };
 
     const drawFrame = (staticMode: boolean, dt = 0.016) => {
-      const { universe: u, primed: isPrimed, transitionBoost: boost } = stateRef.current;
+      const { universe: u, primed: isPrimed, transitionBoost: boost, colors } = stateRef.current;
       const w = width;
       const h = height;
       if (!w || !h) return;
 
-      const [tAr, tAg, tAb] = parseRgb(u.accentRgb);
-      const [tSr, tSg, tSb] = parseRgb(u.secondaryRgb);
+      const [tAr, tAg, tAb] = colors.accent;
+      const [tSr, tSg, tSb] = colors.secondary;
       const targetIntensity = boost ? 1.42 : isPrimed ? 1.2 : 1;
 
       if (staticMode) {
@@ -242,7 +254,8 @@ export function MainPortalCanvas({
       ctx.restore();
     };
 
-    const active = () => stateRef.current.inView && !document.hidden && !reduced.matches;
+    const onscreen = () => visible && stateRef.current.inView && !document.hidden;
+    const active = () => onscreen() && !reduced.matches;
     const tick = (now: number) => {
       raf = 0;
       if (!active()) return;
@@ -250,7 +263,13 @@ export function MainPortalCanvas({
       const frameInterval = !coarse.matches && (primed || transitionBoost) ? 1000 / 60 : 1000 / 30;
       const elapsed = now - (last || now - frameInterval);
       if (elapsed >= frameInterval - 1) {
-        const dt = Math.min(elapsed / 1000, 0.05);
+        lateFrames = elapsed > frameInterval * 2 ? lateFrames + 1 : Math.max(0, lateFrames - 1);
+        if (lateFrames >= 3 && resolution > 0.6) {
+          resolution = Math.max(0.6, resolution * 0.8);
+          lateFrames = 0;
+          fitBuffer();
+        }
+        const dt = Math.min(elapsed / 1000, 0.1);
         last = now - Math.max(0, elapsed - frameInterval) % frameInterval;
         time += dt;
         drawFrame(false, dt);
@@ -262,14 +281,20 @@ export function MainPortalCanvas({
         if (!raf) raf = requestAnimationFrame(tick);
       } else {
         cancelAnimationFrame(raf);
-        raf = last = 0;
-        if (!document.hidden && stateRef.current.inView) drawFrame(true);
+        raf = last = lateFrames = 0;
+        if (onscreen()) drawFrame(true);
       }
     };
     const onResize = () => {
       resize();
-      if (!raf && !document.hidden && stateRef.current.inView) drawFrame(true);
+      if (!raf && onscreen()) drawFrame(true);
     };
+    const visibility = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
+    visibility?.observe(canvas);
+    updateRef.current = update;
     resize();
     update();
     const observer = new ResizeObserver(onResize);
@@ -279,11 +304,15 @@ export function MainPortalCanvas({
 
     return () => {
       cancelAnimationFrame(raf);
+      updateRef.current = null;
       observer.disconnect();
+      visibility?.disconnect();
       document.removeEventListener("visibilitychange", update);
       reduced.removeEventListener("change", update);
     };
-  }, [inView]);
+  }, []);
+
+  useEffect(() => { updateRef.current?.(); }, [inView, universe]);
 
   return <canvas ref={canvasRef} className="mv-portal-canvas" aria-hidden="true" />;
 }

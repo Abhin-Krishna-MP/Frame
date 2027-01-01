@@ -139,6 +139,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
         <div className="detail-body">
           <ReactiveSpotlight as="article" intensity="subtle" border={["cursor"]} className="panel prose">
             <h2>The Solution</h2><p>{project.description}</p>
+            {project.commit && <p>Submitted commit <code>{project.commit}</code></p>}
           </ReactiveSpotlight>
           {project.scenario && (
             <ReactiveSpotlight as="article" intensity="subtle" border={["cursor"]} className="panel prose">
@@ -147,6 +148,15 @@ export default async function PublicPage({ params, searchParams }: Props) {
           )}
         </div>
       </RevealOnScroll>
+      {!!project.screenshots.length && <section className="panel prose project-screenshots" aria-labelledby="project-screenshots">
+        <h2 id="project-screenshots">Additional screenshots</h2>
+        <div className="admin-submission-images">
+          {project.screenshots.map((id, index) => <a key={id} href={imageUrl(id)} target="_blank" rel="noopener noreferrer">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl(id)} alt={`Project screenshot ${index + 1}`} loading="lazy" decoding="async"/>
+          </a>)}
+        </div>
+      </section>}
     </div>;
   }
   if (section === "awards" && (!detail || detail === "ceremony")) return <div className="inner-page">{detail ? <Ceremony/> : <Awards/>}</div>;

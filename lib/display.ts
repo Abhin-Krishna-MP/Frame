@@ -16,3 +16,14 @@ export const money = (amount: number) => new Intl.NumberFormat("en-IN", { style:
 export function colorRgb(hex: string) {
   return [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16)).join(", ");
 }
+
+
+export function hasValidProjectUrl(value: string, github = false) {
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
+    return !github || (["github.com", "www.github.com"].includes(url.hostname) && url.pathname.split("/").filter(Boolean).length >= 2);
+  } catch {
+    return false;
+  }
+}

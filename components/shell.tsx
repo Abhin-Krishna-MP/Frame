@@ -90,13 +90,21 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
       if (document.hidden || pending) return;
       pending = true;
       const started = revision;
+      const request = new AbortController();
+      const cancel = () => request.abort();
+      const timeout = window.setTimeout(cancel, 12000);
+      controller.signal.addEventListener("abort", cancel, { once: true });
       try {
-        const response = await fetch("/api/event", { signal: controller.signal, cache: "no-store" });
+        const response = await fetch("/api/event", { signal: request.signal, cache: "no-store" });
         if (!response.ok) return;
         const fresh: PublicEvent = await response.json();
         if (!controller.signal.aborted && started === revision) accept(fresh);
       } catch { /* Keep server values until the connection is restored. */ }
-      finally { pending = false; }
+      finally {
+        window.clearTimeout(timeout);
+        controller.signal.removeEventListener("abort", cancel);
+        pending = false;
+      }
     };
     const timer = window.setInterval(refresh, 12000);
     document.addEventListener("visibilitychange", refresh);
@@ -169,7 +177,11 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
                   indicatorClass="cin-nav-indicator"
                   activeKey={pathname + String(menu)}
                 >
-                  {navigation.map(({ name, href, icon: Icon }) => {
+                  {(role ? navigation : [
+                    ...navigation,
+                    { name: "Register Team", href: "/register", icon: Users },
+                    { name: "Team Sign In", href: "/login", icon: UserRound }
+                  ]).map(({ name, href, icon: Icon }) => {
                     const active = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
                     return <Link
                       href={href}
@@ -214,7 +226,7 @@ export function FrameShell({ children, initial, role }: { children: ReactNode; i
             </details>
             <details className="top-popover">
               <summary className="profile-button" aria-label="Account menu"><span className="avatar"><UserRound size={16}/></span><ChevronDown size={13}/></summary>
-              <div><h2>{role ? "Your workspace" : "Competition access"}</h2><Link href={role ? "/workspace" : "/login"}>{role ? "Open dashboard" : "Sign in"}</Link>{!role && event.registration && <Link href="/register">Register a team</Link>}</div>
+              <div><h2>{role ? "Your workspace" : "Competition access"}</h2><Link href={role ? "/workspace" : "/login"}>{role ? "Open dashboard" : "Sign in"}</Link>{!role && <Link href="/register">Register a team</Link>}</div>
             </details>
           </div>
         </header>

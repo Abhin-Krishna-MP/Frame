@@ -60,22 +60,26 @@ export function FilmRibbon() {
         previous = 0;
         return;
       }
-      if (previous) elapsed += Math.min((now - previous) / 1000, .25);
+      const frameTime = previous ? now - previous : 0;
+      elapsed += Math.min(frameTime / 1000, .25);
       previous = now;
 
       const interval = coarse.matches ? 1000 / 30 : 1000 / 60;
+      ribbon.pace(frameTime, interval);
       if (now - paintedAt >= interval - 1) {
         try {
-          ribbon.render(Number(scene.style.getPropertyValue("--pointer-x")),
+          const painted = ribbon.render(Number(scene.style.getPropertyValue("--pointer-x")),
             Number(scene.style.getPropertyValue("--pointer-y")), elapsed, entrance);
+          if (painted) {
+            paintedAt = now;
+            if (entrance && elapsed >= duration) {
+              entrance = false;
+              canvas.setAttribute("data-settled", "");
+            }
+          }
         } catch {
           showFallback();
           return;
-        }
-        paintedAt = now;
-        if (entrance && elapsed >= duration) {
-          entrance = false;
-          canvas.setAttribute("data-settled", "");
         }
       }
       frame = requestAnimationFrame(draw);
@@ -125,13 +129,17 @@ export function FilmRibbon() {
           clearWaiting();
           entrance = false;
           if (ribbon) {
+            canvas.removeAttribute("data-ready");
             canvas.setAttribute("data-settled", "");
           }
         }
         return;
       }
       if (!loading) void initialise();
-      if (ribbon && !frame) frame = requestAnimationFrame(draw);
+      if (ribbon && !frame) {
+        canvas.setAttribute("data-ready", "");
+        frame = requestAnimationFrame(draw);
+      }
     }
 
     const lost = () => {

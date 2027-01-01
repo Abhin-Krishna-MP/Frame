@@ -15,6 +15,8 @@ export function ChallengeWheel({ view, execute, busy }: { view: Workspace; execu
   const [spinning, setSpinning] = useState(false);
   const [drawn, setDrawn] = useState<string>();
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const revealTimer = useRef<number>(0);
+  const mounted = useRef(false);
   const options = view.spinOptions ?? [];
   const slice = 360 / options.length;
   const assigned = drawn ?? view.team?.selected;
@@ -28,21 +30,29 @@ export function ChallengeWheel({ view, execute, busy }: { view: Workspace; execu
     if (drawn && !spinning) resultHeading.current?.focus();
   }, [drawn, spinning]);
 
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      window.clearTimeout(revealTimer.current);
+    };
+  }, []);
+
   async function spin() {
     if (spinning || assigned || !view.canSpin) return;
     setSpinning(true);
-    try {
-      const result = await execute<{ slug: string }>("spin", {});
-      if (!result) return;
-      const index = options.findIndex(option => option.slug === result.slug);
-      if (index >= 0 && !isReducedMotion()) {
-        setRotation(6 * 360 - (index + 0.5) * slice);
-        await new Promise<void>(resolve => window.setTimeout(resolve, spinDuration));
-      }
-      setDrawn(result.slug);
-    } finally {
-      setSpinning(false);
-    }
+    const result = await execute<{ slug: string }>("spin", {}, undefined, saved => {
+      if (!mounted.current) return;
+      const reveal = () => {
+        setDrawn(saved.slug);
+        setSpinning(false);
+      };
+      const index = options.findIndex(option => option.slug === saved.slug);
+      if (index < 0 || isReducedMotion()) return reveal();
+      setRotation(6 * 360 - (index + 0.5) * slice);
+      revealTimer.current = window.setTimeout(reveal, spinDuration);
+    });
+    if (!result && mounted.current) setSpinning(false);
   }
 
   if (assigned && !spinning) {

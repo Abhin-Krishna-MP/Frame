@@ -16,6 +16,8 @@ const post = (request: APIRequestContext, action: string, data: unknown) =>
 test("competition lifecycle preserves private data and enforces role and time boundaries", async ({ page, browser, playwright }) => {
   await page.goto("/");
   const preview = await page.screenshot();
+  await expect(page.getByRole("link", { name: "Register Team", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Team Sign In", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ten Character Pairs. One Mission." })).toBeVisible();
   await page.getByRole("link", { name: "Explore Challenges" }).click();
   await page.getByRole("link", { name: /Chandra × Biju/ }).click();
@@ -25,15 +27,43 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await page.getByLabel("Team leader", { exact: true }).fill("Ada Rao");
   await page.getByLabel("Contact email").fill("orbital@example.com");
   await page.getByLabel("Password").fill(password);
-  await page.getByLabel("Additional members").fill("Sam Nair");
+  await page.getByRole("button", { name: "Add Member", exact: true }).click();
+  await page.getByLabel("Member 1 name").fill("Sam Nair");
+  await page.getByRole("button", { name: "Add Member", exact: true }).click();
+  await page.getByLabel("Member 2 name").fill("Temporary teammate");
+  await page.getByRole("button", { name: "Remove member 2" }).click();
   await page.getByLabel("Team description").fill("Three years of building web tools together.");
   await page.getByRole("button", { name: "Register Team" }).click();
   await expect(page.getByRole("heading", { name: "Character Draw" })).toBeVisible();
+  await page.getByRole("link", { name: "Manage Team Members" }).click();
+  await expect(page.getByLabel("Member 1 name")).toHaveValue("Sam Nair");
+  await page.getByRole("button", { name: "Save Team", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Team information updated.");
+  await page.getByRole("button", { name: "Sign Out" }).click();
+  await page.getByRole("link", { name: "Team Sign In", exact: true }).click();
+  await page.getByLabel("Email", { exact: true }).fill("orbital@example.com");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Character Draw" })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.getByRole("button", { name: "Spin the Wheel" }).click();
-  await expect(page.locator(".wheel-disc")).toHaveAttribute("style", /rotate\(\d{4}deg\)/);
+  let releaseRefresh!: () => void;
+  const heldRefresh = new Promise<void>(resolve => { releaseRefresh = resolve; });
+  let refreshStarted = false;
+  await page.route("**/api/workspace", async route => {
+    refreshStarted = true;
+    await heldRefresh;
+    await route.continue();
+  });
   const assignment = page.locator(".wheel-result");
-  await expect(assignment).toBeVisible();
+  try {
+    await page.getByRole("button", { name: "Spin the Wheel" }).click();
+    await expect(page.locator(".wheel-disc")).toHaveAttribute("style", /rotate\(\d{4}deg\)/);
+    await expect.poll(() => refreshStarted).toBe(true);
+    await expect(assignment).toBeVisible();
+  } finally {
+    releaseRefresh();
+    await page.unrouteAll({ behavior: "wait" });
+  }
   await page.emulateMedia({ reducedMotion: "reduce" });
   const drawn: Workspace = await (await page.request.get("/api/workspace")).json();
   expect(Object.values(characterArtwork)).toContain(drawn.team?.selected);
@@ -52,8 +82,9 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await page.reload();
   await expect(page.getByLabel("Project title")).toHaveValue("Flight Ledger");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByLabel("Git commit hash")).toHaveCount(0);
-  await expect(page.getByLabel("Additional screenshots")).toHaveCount(0);
+  await page.getByLabel("Git commit hash").fill("1a2b3c4");
+  await page.getByLabel("Additional screenshots", { exact: true }).setInputFiles({ name: "detail.png", mimeType: "image/png", buffer: preview });
+  await expect(page.getByRole("img", { name: "Additional screenshots 1" })).toBeVisible();
   await page.getByLabel("Live website URL").fill("https://example.com/flight-ledger");
   await page.getByLabel("GitHub repository URL").fill("https://github.com/orbital-studio/flight-ledger");
   await page.getByLabel("Technologies used").fill("Next.js, TypeScript");
@@ -71,6 +102,9 @@ test("competition lifecycle preserves private data and enforces role and time bo
   expect((await post(page.request, "submission", { project: { ...entry.finalData!, repo: "https://gitlab.com/orbital/repo" }, final: true, updatedAt: entry.updatedAt })).status()).toBe(400);
   const differentPair = Object.values(characterArtwork).find(slug => slug !== drawn.team?.selected)!;
   expect((await post(page.request, "submission", { project: { ...entry.finalData!, challenge: differentPair }, final: false })).status()).toBe(409);
+  expect(entry.finalData?.commit).toBe("1a2b3c4");
+  expect(entry.finalData?.screenshots).toHaveLength(1);
+  expect((await post(page.request, "submission", { project: { ...entry.finalData!, repo: "https://github.com/" }, final: true })).status()).toBe(400);
   const thumbnail = entry.finalData!.thumbnail;
   const stranger = await playwright.request.newContext({ baseURL: origin });
   expect((await stranger.get("/api/workspace")).status()).toBe(401);
@@ -140,7 +174,8 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await organiser.getByRole("link", { name: "Manage Orbital Studio" }).click();
   const teamRecord = organiser.locator(".workspace-record").filter({ has: organiser.getByText("Orbital Studio", { exact: true }) });
   await expect(teamRecord).toHaveAttribute("open", "");
-  await teamRecord.getByLabel("Additional members").fill("Sam Nair\nPriya Das");
+  await teamRecord.getByRole("button", { name: "Add Member", exact: true }).click();
+  await teamRecord.getByLabel("Member 2 name").fill("Priya Das");
   await teamRecord.getByRole("button", { name: "Save Team" }).click();
   await expect(organiser.getByRole("status")).toHaveText("Team updated.");
   const teamAfterAdminEdit: Workspace = await (await page.request.get("/api/workspace")).json();
@@ -162,10 +197,15 @@ test("competition lifecycle preserves private data and enforces role and time bo
   const history = await post(organiser.request, "admin-history", { entry: entry.id });
   expect((await history.json()).map((record: { version: number }) => record.version)).toEqual([2, 1]);
 
+  const observer = otherTeam.team!;
+  expect((await post(organiser.request, "admin-event", { event: { ...original, submissionsEnabled: false }, confirm: true })).status()).toBe(200);
+  const beforeSubmissions: Workspace = await (await stranger.get("/api/workspace")).json();
+  expect(beforeSubmissions.editable).toBe(false);
+  expect(beforeSubmissions.teamProfileEditable).toBe(true);
+  expect((await post(stranger, "team", { ...observer, members: ["Early teammate"] })).status()).toBe(200);
   const extended = { ...original, deadline: date(-4), galleryAt: date(3), judgingAt: date(4), judgingClose: date(6), resultsAt: date(7), galleryEnabled: false };
   expect((await post(organiser.request, "admin-event", { event: extended, confirm: true })).status()).toBe(200);
   expect((await post(stranger, "spin", {})).status()).toBe(409);
-  const observer = otherTeam.team!;
   expect((await post(organiser.request, "admin-team", {
     id: observer.id, team: observer, active: true, exceptionUntil: date(1)
   })).status()).toBe(200);
@@ -233,6 +273,8 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await page.getByRole("link", { name: "Explore Project" }).click();
   await expect(page.getByRole("heading", { name: "Flight Ledger II" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Launch Website" })).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(page.getByRole("img", { name: "Project screenshot 1" })).toBeVisible();
+  await expect(page.getByText("1a2b3c4", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "GitHub Repository" })).toHaveAttribute("href", "https://github.com/orbital-studio/flight-ledger");
   await expect.poll(async () => ((await (await stranger.get("/api/event")).json()) as PublicEvent).stats.views).toBe(1);
 

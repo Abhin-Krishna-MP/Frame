@@ -2,8 +2,9 @@ import { randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { characterArtwork } from "./character-artwork";
 import { passwordHash, startSession, verifyPassword } from "./auth";
-import { getTeam, judgingOpen, teamWritable } from "./competition";
+import { getTeam, judgingOpen, teamProfileWritable, teamWritable } from "./competition";
 import { all, config, count, db, entryById, entryFor, exists, insert, one, remove, transaction, update, type Row } from "./db";
+import { hasValidProjectUrl } from "./display";
 import { duplicateKey, eventToMongo, nameKey } from "./mongo-models";
 import { accountSchema, challengeSchema, eventSchema, eventState, eventTimelineSchema, projectSchema, teamSchema, type Actor, type Role, type Team } from "./model";
 
@@ -106,14 +107,15 @@ export function teamAction(action: string, actor: Actor, input: unknown) {
       await update("teams", { _id: team.id }, { selected: slug });
       return { slug };
     }
-    demand(writable, "The submission window is closed for your team.", 409);
     if (action === "team") {
+      demand(teamProfileWritable(event, team, now), "Team information is read-only after the deadline.", 409);
       const data = teamSchema.parse(input);
       checkTeamSize(data, event);
       demand(await teamNameAvailable(data.name, team.id), "This team name is already registered.", 409);
       await update("teams", { _id: team.id }, { name: data.name, nameKey: nameKey(data.name), data });
       return {};
     }
+    demand(writable, "The submission window is closed for your team.", 409);
     const body = z.object({ project: projectSchema, final: z.boolean(), updatedAt: z.iso.datetime({offset:true}).nullable().optional() }).parse(input);
     const project = body.project;
     demand(assigned, "Spin the wheel to receive your team’s character pair.", 409);
@@ -123,15 +125,11 @@ export function teamAction(action: string, actor: Actor, input: unknown) {
     const images = [...new Set([project.thumbnail, ...project.screenshots].filter(Boolean))];
     if (images.length) demand(await count("media", { _id: { $in: images }, owner: actor.id }) === images.length, "Upload your own screenshots.");
     const sameData = encode(project);
-    if (project.repo) {
-      let host = "";
-      try { host = new URL(project.repo).hostname.toLowerCase(); } catch { host = ""; }
-      demand(host === "github.com" || host === "www.github.com", "Enter a valid public GitHub repository URL (https://github.com/...).");
-    }
+    demand(!project.repo || hasValidProjectUrl(project.repo, true), "Enter a public GitHub repository URL (https://github.com/owner/repo).");
     if (body.final) {
       demand(project.title && project.description && project.live && project.thumbnail && project.agreed, "Enter a project title, description, website URL and thumbnail, then agree to the rules.");
       demand(!challenge.custom || (project.customUniverse && project.scenario), "Describe your custom universe and fictional scenario.");
-      demand(project.repo, "Add your public GitHub repository URL.");
+      demand(!event.requireRepo || project.repo, "Add your public GitHub repository URL.");
       if (entry?.finalData && encode(entry.finalData) === sameData && encode(entry.data) === sameData) return { id: entry.id, submittedAt: entry.submittedAt, updatedAt: entry.updatedAt };
     }
     if (body.updatedAt !== undefined) demand(body.updatedAt === (entry?.updatedAt ?? null), "This draft changed elsewhere. Reload the dashboard before saving.", 409);

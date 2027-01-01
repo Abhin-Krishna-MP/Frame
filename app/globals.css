@@ -527,3 +527,42 @@ progress { accent-color: #e9b874; }
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+
+.team-member-fields {
+  min-width: 0;
+}
+
+.team-member-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.hero-team-sign-in {
+  align-self: center;
+  white-space: nowrap;
+}
+
+.project-screenshots {
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .hero-buttons {
+    column-gap: 8px;
+  }
+
+  .hero-buttons .button {
+    padding-inline: 8px;
+  }
+
+  .hero-team-sign-in {
+    min-height: 36px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .hero { gap: 120px; }
+}

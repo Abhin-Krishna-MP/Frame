@@ -87,6 +87,7 @@ export type Workspace = {
   spinOptions?: Pick<Challenge, "slug" | "name" | "shortName" | "art" | "palette">[];
   assignedChallenge?: Pick<Challenge, "slug" | "name" | "custom" | "palette">;
   canSpin?: boolean;
+  teamProfileEditable?: boolean;
   entry?: Entry; editable?: boolean; revisions?: { version: number; date: string }[];
   criteria?: Event["criteria"]; assignments?: { entry: Entry; team: string; evaluation: Evaluation | null }[];
   admin?: {

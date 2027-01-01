@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type AnchorHTMLAttributes,
@@ -88,7 +89,10 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
   let py = 0.5;
   let spot = 0;
 
-  const canAnimate = () => !isReducedMotion() && isFinePointer();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const fine = matchMedia("(any-hover: hover) and (any-pointer: fine)");
+  const canAnimate = () => !reduced.matches && fine.matches && !document.hidden;
+  let pointer: { x: number; y: number } | undefined;
 
   const applyVars = () => {
     element.style.setProperty("--mx", `${(px * 100).toFixed(2)}%`);
@@ -119,7 +123,17 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
 
   const step = (now: number) => {
     raf = 0;
-    const dt = Math.min(now - (last || now - 16), 48);
+    if (pointer) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        targetPx = Math.max(0, Math.min(1, (pointer.x - rect.left) / rect.width));
+        targetPy = Math.max(0, Math.min(1, (pointer.y - rect.top) / rect.height));
+        targetNx = targetPx * 2 - 1;
+        targetNy = targetPy * 2 - 1;
+      }
+      pointer = undefined;
+    }
+    const dt = Math.min(now - (last || now - 16), 100);
     last = now;
     const factor = 1 - Math.exp(-dt / 85);
     const targetSpot = hovering ? 1 : 0;
@@ -129,8 +143,6 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
     px += (targetPx - px) * factor;
     py += (targetPy - py) * factor;
     spot += (targetSpot - spot) * factor;
-
-    applyVars();
 
     const remaining =
       Math.abs(targetNx - nx) +
@@ -148,25 +160,19 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
       py = targetPy;
       spot = targetSpot;
       last = 0;
-      applyVars();
     }
+    applyVars();
   };
 
   const updatePointer = (event: PointerEvent) => {
     if (!canAnimate() || event.pointerType !== "mouse") return;
-    const rect = element.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const rx = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-    const ry = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-    targetPx = rx;
-    targetPy = ry;
-    targetNx = rx * 2 - 1;
-    targetNy = ry * 2 - 1;
+    pointer = { x: event.clientX, y: event.clientY };
     hovering = true;
     if (!raf) raf = requestAnimationFrame(step);
   };
 
   const onLeave = () => {
+    pointer = undefined;
     hovering = false;
     targetNx = 0;
     targetNy = 0;
@@ -175,13 +181,32 @@ function attachSpringPointer(element: HTMLElement, options: PointerTrackOptions 
     }
   };
 
+  const reset = () => {
+    if (!raf && !hovering && !spot) return;
+    cancelAnimationFrame(raf);
+    raf = last = nx = ny = targetNx = targetNy = spot = 0;
+    px = py = targetPx = targetPy = 0.5;
+    hovering = false;
+    pointer = undefined;
+    applyVars();
+  };
+  const onCapabilitiesChange = () => { if (!canAnimate()) reset(); };
+
+  window.addEventListener("blur", reset);
+  document.addEventListener("visibilitychange", onCapabilitiesChange);
+  reduced.addEventListener("change", onCapabilitiesChange);
+  fine.addEventListener("change", onCapabilitiesChange);
   element.addEventListener("pointerenter", updatePointer, { passive: true });
   element.addEventListener("pointermove", updatePointer, { passive: true });
   element.addEventListener("pointerleave", onLeave, { passive: true });
   element.addEventListener("pointercancel", onLeave, { passive: true });
 
   return () => {
-    cancelAnimationFrame(raf);
+    reset();
+    window.removeEventListener("blur", reset);
+    document.removeEventListener("visibilitychange", onCapabilitiesChange);
+    reduced.removeEventListener("change", onCapabilitiesChange);
+    fine.removeEventListener("change", onCapabilitiesChange);
     element.removeEventListener("pointerenter", updatePointer);
     element.removeEventListener("pointermove", updatePointer);
     element.removeEventListener("pointerleave", onLeave);
@@ -336,8 +361,8 @@ export function CinematicButton(props: CinematicButtonProps) {
     <button
       ref={ref as React.RefObject<HTMLButtonElement>}
       className={classes}
-      disabled={loading || buttonProps.disabled}
       {...buttonProps}
+      disabled={loading || buttonProps.disabled}
     >
       {content}
     </button>
@@ -450,7 +475,7 @@ export function AnimatedTabIndicator({
 }) {
   const containerRef = useRef<HTMLElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
-  const hasMeasured = useRef(false);
+  const measured = useRef("");
 
   const measure = useCallback(
     (animate: boolean) => {
@@ -458,23 +483,28 @@ export function AnimatedTabIndicator({
       const indicator = indicatorRef.current;
       if (!container || !indicator) return;
       const active = container.querySelector<HTMLElement>(activeSelector);
-      if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) {
-        indicator.removeAttribute("data-ready");
-        container.removeAttribute("data-indicator");
+      const width = active?.offsetWidth ?? 0;
+      const height = active?.offsetHeight ?? 0;
+      if (!active || !width || !height) {
+        if (measured.current) {
+          measured.current = "";
+          indicator.removeAttribute("data-ready");
+          container.removeAttribute("data-indicator");
+        }
         return;
       }
-
-      if (!animate || !indicator.hasAttribute("data-ready")) {
-        indicator.style.transition = "none";
-      }
-      indicator.style.width = `${active.offsetWidth}px`;
-      indicator.style.height = `${active.offsetHeight}px`;
-      indicator.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+      const transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+      const geometry = `${width}:${height}:${transform}`;
+      if (measured.current === geometry) return;
+      const move = animate && !!measured.current;
+      measured.current = geometry;
+      if (!move) indicator.style.transition = "none";
+      indicator.style.width = `${width}px`;
+      indicator.style.height = `${height}px`;
+      indicator.style.transform = transform;
       indicator.setAttribute("data-ready", "true");
       container.setAttribute("data-indicator", "ready");
-
-      if (!animate || indicator.style.transition === "none") {
-        // Force reflow so subsequent movements animate cleanly
+      if (!move) {
         void indicator.offsetWidth;
         indicator.style.transition = "";
       }
@@ -482,10 +512,7 @@ export function AnimatedTabIndicator({
     [activeSelector]
   );
 
-  useLayoutEffect(() => {
-    measure(hasMeasured.current);
-    hasMeasured.current = true;
-  }, [measure, activeKey, children]);
+  useLayoutEffect(() => { measure(true); }, [measure, activeKey, children]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -658,6 +685,7 @@ export function SharedTransitionProvider({ children }: { children: ReactNode }) 
   const payload = useRef<SharedPayload | null>(null);
   const [portalCut, setPortalCut] = useState<PortalCut | null>(null);
   const portalTimers = useRef<number[]>([]);
+  const shutterOpening = useRef(false);
   const pathname = usePathname();
   const prevPath = useRef(pathname);
 
@@ -667,12 +695,15 @@ export function SharedTransitionProvider({ children }: { children: ReactNode }) 
   }, []);
 
   const openShutter = useCallback(() => {
+    if (shutterOpening.current) return;
+    shutterOpening.current = true;
     clearPortalTimers();
     setPortalCut(current => current ? { ...current, opening: true } : null);
     portalTimers.current = [window.setTimeout(() => {
       delete document.documentElement.dataset.portalEntry;
       setPortalCut(null);
       portalTimers.current = [];
+      shutterOpening.current = false;
     }, 280)];
   }, [clearPortalTimers]);
 
@@ -722,8 +753,10 @@ export function SharedTransitionProvider({ children }: { children: ReactNode }) 
     if (changed && portalTimers.current.length) openShutter();
   }, [pathname, openShutter]);
 
+  const transition = useMemo(() => ({ capture, consume, triggerPortalEntry }), [capture, consume, triggerPortalEntry]);
+
   return (
-    <SharedTransitionContext.Provider value={{ capture, consume, triggerPortalEntry }}>
+    <SharedTransitionContext.Provider value={transition}>
       {children}
       {portalCut && (
         <div

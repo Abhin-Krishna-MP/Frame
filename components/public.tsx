@@ -7,6 +7,7 @@ import { type Award, type PublicProject } from "@/lib/model";
 import { imageUrl, lines, money, formatDate } from "@/lib/display";
 import { useEvent } from "./shell";
 import { Clock } from "./clock";
+import { readTeamMembers, TeamMembers } from "./team-members";
 import {
   AnimatedCheck,
   AnimatedIcon,
@@ -20,13 +21,29 @@ import {
 } from "./motion";
 
 export async function api<T = Record<string, never>>(action: string, data?: unknown): Promise<T> {
-  const response = await fetch("/api/" + action, data === undefined ? { cache: "no-store" } :
-    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), cache: "no-store" });
-  const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.error || "The request could not be completed.");
-  if (body === null) throw new Error("FRAME received an invalid response. Try again.");
-  return body;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 25_000);
+  try {
+    const options: RequestInit = { cache: "no-store", signal: controller.signal };
+    if (data !== undefined) {
+      options.method = "POST";
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(data);
+    }
+    const response = await fetch("/api/" + action, options);
+    const body = await response.json().catch(() => null);
+    if (controller.signal.aborted) throw new Error("Request timed out.");
+    if (!response.ok) throw new Error(body?.error || "The request could not be completed.");
+    if (body === null) throw new Error("FRAME received an invalid response. Try again.");
+    return body;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("FRAME took too long to respond. Try again.");
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
+
 
 export function AccountForm({ register, next }: { register: boolean; next: string }) {
   const event = useEvent();
@@ -42,7 +59,7 @@ export function AccountForm({ register, next }: { register: boolean; next: strin
     setBusy(true); setMessage("");
     try {
       if (register) {
-        await api("register", { account, team: { name: field("name"), leader: field("leader"), members: lines(field("members")), institution: field("institution"), description: field("description") } });
+        await api("register", { account, team: { name: field("name"), leader: field("leader"), members: readTeamMembers(data), institution: field("institution"), description: field("description") } });
       } else await api("login", account);
       window.location.replace(register ? "/workspace" : next);
     } catch (error) { setMessage((error as Error).message); }
@@ -50,13 +67,17 @@ export function AccountForm({ register, next }: { register: boolean; next: strin
   }
   const other = register ? "/login" : "/register";
   const passwordValid = register && passwordValue.length >= 12;
+  const registrationStart = event.milestones[0]?.date;
 
   return <div className="account-layout">
     <div className="account-scene" role="presentation"/>
     <ReactiveSpotlight as="div" intensity="normal" border={["cursor", "ignition"]} className="account-card panel">
       <p className="eyebrow">Team &amp; Organiser Access</p>
       <h1>{register ? "Register your team." : "Step onto the set."}</h1>
-      {register && !event.registration ? <p>Registration is currently closed.</p> : <form onSubmit={submit} className="form-stack">
+      {register && !event.registration ? <div className="form-stack">
+        <p>Team registration is currently closed.</p>
+        {registrationStart && registrationStart > event.now && <p>Scheduled opening <time dateTime={registrationStart}>{formatDate(registrationStart, event.timezone)}</time></p>}
+      </div> : <form onSubmit={submit} className="form-stack">
         {register && <><label>Team name<input required name="name" maxLength={90}/></label>
           <label>Team leader<input required name="leader" autoComplete="name" maxLength={90}/></label></>}
         <label>{register ? "Contact email" : "Email"}<input required name="email" type="email" autoComplete="email" maxLength={254} aria-describedby={register ? "leader-email-help" : undefined}/></label>
@@ -66,7 +87,7 @@ export function AccountForm({ register, next }: { register: boolean; next: strin
           <input required name="password" type="password" autoComplete={register ? "new-password" : "current-password"} minLength={12} maxLength={128} value={passwordValue} onChange={e => setPasswordValue(e.target.value)}/>
           {register && <small>{passwordValid ? "Strong length confirmed (12+ characters)." : "Use at least 12 characters."}</small>}
         </label>
-        {register && <><label>Additional members <small>One per line. Team size {event.minTeam}–{event.maxTeam}, including the leader.</small><textarea name="members" rows={3}/></label>
+        {register && <><TeamMembers limits={[event.minTeam, event.maxTeam]}/>
           <label>Institution <small>Optional</small><input name="institution" maxLength={140}/></label>
           <label>Team description <small>Optional</small><textarea name="description" rows={3} maxLength={2000}/></label></>}
         {message && <p className="error" role="alert"><CircleAlert size={16}/> {message}</p>}
@@ -74,7 +95,7 @@ export function AccountForm({ register, next }: { register: boolean; next: strin
           {register ? "Register Team" : "Sign In"}<AnimatedIcon motion="right"><ArrowRight size={16}/></AnimatedIcon>
         </MagneticButton>
       </form>}
-      {(register || event.registration) && <p><Link className="text-link" href={other + "?next=" + encodeURIComponent(next)}>{register ? "Already registered? Sign in" : "New to FRAME? Register a team"}</Link></p>}
+      <p><Link className="text-link" href={other + "?next=" + encodeURIComponent(next)}>{register ? "Already registered? Sign in" : "New to FRAME? Register a team"}</Link></p>
     </ReactiveSpotlight>
   </div>;
 }
@@ -231,7 +252,7 @@ function AwardCard({ award, rank, selected }: { award: Award; rank: number; sele
 }
 
 export function CompetitionGuide({ section, title }: { section: "rules" | "faq"; title: string }) {
-  const { rules, contact, minTeam, maxTeam } = useEvent();
+  const { rules, contact, minTeam, maxTeam, requireRepo } = useEvent();
   return <div className="inner-page">
     <header className="page-heading"><p className="eyebrow">Competition Guide</p><h1>{title}.</h1></header>
     {section === "rules" ? (
@@ -242,7 +263,7 @@ export function CompetitionGuide({ section, title }: { section: "rules" | "faq";
       <div className="faq-list">
         <details className="panel"><summary>How big can my team be?</summary><p>Teams include {minTeam}–{maxTeam} people, including the leader.</p></details>
         <details className="panel"><summary>Can I choose what my website does?</summary><p>Yes. Use the personality of the character pair drawn by your team leader. Your team decides what the website does.</p></details>
-        <details className="panel"><summary>What do I need for a final submission?</summary><p>A project title, description, live website URL, public GitHub repository URL, and website thumbnail. You can save a draft first.</p></details>
+        <details className="panel"><summary>What do I need for a final submission?</summary><p>Enter a project title and description, add the live website URL and a thumbnail{requireRepo ? ", and provide a public GitHub repository URL" : ""}. You can also add screenshots, a commit reference, a demo video, and private demo instructions. Save a draft if you need more time.</p></details>
         <details className="panel"><summary>When can I see the other projects?</summary><p>Visit <Link href="/gallery">The Premiere</Link> for the configured release time.</p></details>
         <details className="panel"><summary>Can I make changes after submitting?</summary><p>You may submit a new revision before the deadline. A draft does not replace your final submission until you submit it.</p></details>
       </div>

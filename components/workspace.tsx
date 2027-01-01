@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, CircleAlert, Clapperboard, ClipboardCheck, FileUp, Film, LogOut, Save, X } from "lucide-react";
 import { type Project, type Workspace } from "@/lib/model";
-import { emptyProject, formatDate, imageUrl, lines, tags } from "@/lib/display";
+import { emptyProject, formatDate, hasValidProjectUrl, imageUrl, tags } from "@/lib/display";
 import { AdminDashboard } from "./admin";
 import { ChallengeWheel } from "./challenge-wheel";
+import { readTeamMembers, TeamMembers } from "./team-members";
 import { api, Tags } from "./public";
 import { publishEvent, useEvent } from "./shell";
 import {
@@ -19,7 +20,7 @@ import {
   ReactiveSpotlight
 } from "./motion";
 
-export type Execute = <T = Record<string, never>>(action: string, data: unknown, confirmation?: string) => Promise<T | undefined>;
+export type Execute = <T = Record<string, never>>(action: string, data: unknown, confirmation?: string, onSaved?: (result: T) => void) => Promise<T | undefined>;
 
 const maxUploadBytes = 8 * 1024 * 1024;
 const resizeThreshold = 4 * 1024 * 1024;
@@ -134,29 +135,47 @@ export function TeamFields({ team, limits }: { team?: Workspace["team"]; limits?
   return <>
     <label>Team name<input name="name" required maxLength={90} defaultValue={team?.name}/></label>
     <label>Team leader<input name="leader" required maxLength={90} defaultValue={team?.leader}/></label>
-    <label>Additional members <small>{limits ? `One per line. Team size ${limits[0]}–${limits[1]}, including the leader.` : "One per line"}</small><textarea rows={3} name="members" defaultValue={team?.members.join("\n")}/></label>
+    <TeamMembers members={team?.members} limits={limits}/>
     <label>Institution <small>Optional</small><input name="institution" maxLength={140} defaultValue={team?.institution}/></label>
     <label>Team description <small>Optional</small><textarea name="description" rows={3} maxLength={2000} defaultValue={team?.description}/></label>
   </>;
 }
 export const field = (data: FormData, name: string) => String(data.get(name) ?? "");
 export function teamFields(data: FormData) {
-  return { name: field(data, "name"), leader: field(data, "leader"), members: lines(field(data, "members")), institution: field(data, "institution"), description: field(data, "description") };
+  return { name: field(data, "name"), leader: field(data, "leader"), members: readTeamMembers(data), institution: field(data, "institution"), description: field(data, "description") };
 }
 
 function Submission({ view, assigned, execute, busy }: { view: Workspace; assigned: string; execute: Execute; busy: boolean }) {
   const [project, setProject] = useState<Project>(() => ({ ...(view.entry?.data ?? emptyProject), challenge: assigned }));
   const [step, setStep] = useState(0);
-  const [uploading, setUploading] = useState(false);
+  const [thumbnailUploading, setThumbnailUploading] = useState(false);
+  const [screenshotsUploading, setScreenshotsUploading] = useState(false);
+  const uploading = thumbnailUploading || screenshotsUploading;
+  const [formError, setFormError] = useState("");
   const [technologyText, setTechnologyText] = useState(project.technologies.join(", "));
   const [receipt, setReceipt] = useState<{ id: string; submittedAt: string; title: string } | null>(null);
   const event = useEvent();
-  const editable = !!view.editable && (event.open || (!!view.team?.exceptionUntil && view.team.exceptionUntil > event.now && !event.galleryOpen));
+  const exceptionOpen = !!view.editable && !!view.team?.exceptionUntil && view.team.exceptionUntil > event.now && !event.galleryOpen;
+  const editable = event.open || exceptionOpen;
   const challenge = view.assignedChallenge;
   const update = <K extends keyof Project,>(key: K, value: Project[K]) => setProject(previous => ({ ...previous, [key]: value }));
   const savedFinal = view.entry?.finalData;
   async function save(final: boolean) {
-    if (uploading) return;
+    if (!editable || uploading) return;
+    setFormError("");
+    if (final) {
+      if (!project.title.trim() || !project.description.trim() || (challenge?.custom && (!project.customUniverse.trim() || !project.scenario.trim()))) {
+        setStep(0);
+        setFormError("Complete the required project information before submitting.");
+        return;
+      }
+      if (!hasValidProjectUrl(project.live) || (project.repo ? !hasValidProjectUrl(project.repo, true) : event.requireRepo) ||
+          (project.video && !hasValidProjectUrl(project.video)) || !project.thumbnail) {
+        setStep(1);
+        setFormError("Check the project links and add a website thumbnail before submitting.");
+        return;
+      }
+    }
     const result = await execute<{ id: string; submittedAt: string | null }>("submission", {
       project: { ...project, technologies: tags(technologyText) },
       final,
@@ -173,17 +192,21 @@ function Submission({ view, assigned, execute, busy }: { view: Workspace; assign
     <form className="form-stack" onSubmit={e => { e.preventDefault(); if (step < 2 && !uploading) setStep(step + 1); }}>
       {step === 0 && <fieldset key="step-0" disabled={!editable || busy} className="form-stack cin-step-pane">
         <label>Team name<input readOnly value={view.team?.name}/></label>
-        <label>Project title<input maxLength={100} value={project.title} onChange={e => update("title", e.target.value)}/></label>
+        <label>Project title<input required maxLength={100} value={project.title} onChange={e => update("title", e.target.value)}/></label>
         <label>Assigned character pair<input readOnly value={challenge?.name ?? project.challenge}/></label>
         {challenge?.custom && <label>Custom movie or character<input maxLength={120} value={project.customUniverse} onChange={e => update("customUniverse", e.target.value)}/></label>}
         <label>{challenge?.palette ? "Character inspiration" : "Fictional scenario"}<textarea rows={4} maxLength={2500} value={project.scenario} onChange={e => update("scenario", e.target.value)}/></label>
-        <label>Project description<textarea rows={5} maxLength={4500} value={project.description} onChange={e => update("description", e.target.value)}/></label>
+        <label>Project description<textarea required rows={5} maxLength={4500} value={project.description} onChange={e => update("description", e.target.value)}/></label>
       </fieldset>}
       {step === 1 && <fieldset key="step-1" disabled={!editable || busy} className="form-stack cin-step-pane">
         <label>Live website URL<input type="url" required value={project.live} onChange={e => update("live", e.target.value)} placeholder="https://"/></label>
-        <label>GitHub repository URL <small>Required · must be a public GitHub repo (shown in public gallery)</small><input type="url" required value={project.repo} onChange={e => update("repo", e.target.value)} placeholder="https://github.com/username/repository"/></label>
+        <label>GitHub repository URL <small>{event.requireRepo ? "Required" : "Optional"} · use a public GitHub repo</small><input type="url" required={event.requireRepo} value={project.repo} onChange={e => update("repo", e.target.value)} placeholder="https://github.com/username/repository"/></label>
         <label>Technologies used <small>Separate technologies with commas.</small><input value={technologyText} onChange={e => setTechnologyText(e.target.value)}/></label>
-        <ImageInput label="Website thumbnail" ids={project.thumbnail ? [project.thumbnail] : []} thumbnail onUploading={setUploading} onChange={ids => update("thumbnail", ids[0] || "")}/>
+        <ImageInput label="Website thumbnail" ids={project.thumbnail ? [project.thumbnail] : []} thumbnail onUploading={setThumbnailUploading} onChange={ids => update("thumbnail", ids[0] || "")}/>
+        <label>Git commit hash <small>Optional</small><input maxLength={64} value={project.commit} onChange={e => update("commit", e.target.value)}/></label>
+        <small className="form-note">Additional screenshots are optional. Add up to five, one at a time.</small>
+        <ImageInput label="Additional screenshots" ids={project.screenshots ?? []} max={5}
+          onUploading={setScreenshotsUploading} onChange={ids => update("screenshots", ids)}/>
         <label>Demo video URL <small>Optional · public if provided</small><input type="url" value={project.video} onChange={e => update("video", e.target.value)}/></label>
         <label>Judge-only access instructions <small>Optional · visible to assigned judges and administrators</small><textarea rows={4} maxLength={2000} value={project.demo} onChange={e => update("demo", e.target.value)}/></label>
       </fieldset>}
@@ -193,10 +216,13 @@ function Submission({ view, assigned, execute, busy }: { view: Workspace; assign
           <div><p className="eyebrow">{challenge?.custom ? project.customUniverse : challenge?.name}</p><h3>{project.title || "Project title"}</h3><p>{view.team?.name}</p>
             <p>{project.description || "Add a description to preview your project here."}</p>{project.scenario && <p>{project.scenario}</p>}<Tags values={tags(technologyText)}/>
             <p className="form-note">{project.live}</p>{project.repo && <p className="form-note">{project.repo}</p>}{project.video && <p className="form-note">{project.video}</p>}
+            {project.commit && <p className="form-note">Commit <code>{project.commit}</code></p>}
+            {!!project.screenshots?.length && <p className="form-note">Additional screenshots {project.screenshots.length}</p>}
           </div>
         </div>
         <label className="check"><input type="checkbox" disabled={!editable || busy} checked={project.agreed} onChange={e => update("agreed", e.target.checked)}/><span>I have read and agree to the <Link href="/rules" className="text-link" target="_blank" rel="noopener">competition rules</Link>.</span></label>
       </div>}
+      {formError && <p role="alert" className="error">{formError}</p>}
       <div className="button-row">
         {step > 0 && <CinematicButton type="button" variant="secondary" disabled={uploading} onClick={() => setStep(step - 1)}><AnimatedIcon motion="left"><ArrowLeft size={15}/></AnimatedIcon> Back</CinematicButton>}
         {step < 2 && <CinematicButton variant="secondary" disabled={uploading}>Continue <AnimatedIcon motion="right"><ArrowRight size={15}/></AnimatedIcon></CinematicButton>}
@@ -219,13 +245,15 @@ function Submission({ view, assigned, execute, busy }: { view: Workspace; assign
 
 function TeamDashboard({ view, section, execute, busy }: { view: Workspace; section: string; execute: Execute; busy: boolean }) {
   const { team, entry } = view;
+  const event = useEvent();
+  const profileEditable = event.now < event.deadline || (!!view.teamProfileEditable && !!team?.exceptionUntil && team.exceptionUntil > event.now && !event.galleryOpen);
   if (!team) return <p className="error">Your account is missing a team. Contact an organiser.</p>;
   if (section === "submission" && team.selected) return <Submission view={view} assigned={team.selected} execute={execute} busy={busy}/>;
   if (section === "team") return <Section title="Team information">
     <form className="form-stack" onSubmit={e => { e.preventDefault(); void execute("team", teamFields(new FormData(e.currentTarget)), "Team information updated."); }}>
-      <fieldset className="form-stack" disabled={busy || !view.editable}><TeamFields team={team} limits={[view.event.minTeam, view.event.maxTeam]}/></fieldset>
+      <fieldset className="form-stack" disabled={busy || !profileEditable}><TeamFields team={team} limits={[view.event.minTeam, view.event.maxTeam]}/></fieldset>
       <p className="form-note">Team ID <code>{team.id}</code> · {view.actor.email}</p>
-      {view.editable && <MagneticButton variant="gold" loading={busy} loadingLabel="Saving…">Save Team</MagneticButton>}
+      {profileEditable ? <MagneticButton variant="gold" loading={busy} loadingLabel="Saving…">Save Team</MagneticButton> : <p className="form-note">Team information is read-only after the deadline.</p>}
     </form>
   </Section>;
   return <div className="form-stack">
@@ -235,6 +263,7 @@ function TeamDashboard({ view, section, execute, busy }: { view: Workspace; sect
       <dl className="record"><dt>Team leader</dt><dd>{team.leader}</dd>
       <dt>Submission status</dt><dd>{entry?.submittedAt ? "Final project submitted" : entry ? "Draft saved" : "No submission yet"}</dd>
       <dt>Deadline</dt><dd>{formatDate(view.event.deadline, view.event.timezone)}</dd></dl>
+      <Link className="text-link" href="/workspace?section=team">Manage Team Members <ArrowRight size={15}/></Link>
     </Section>
     <Section title="Competition updates">
       {view.event.announcements.length ? <ul className="clean-list">{view.event.announcements.map(item => <li key={item.title + item.date}><strong>{item.title}</strong><p>{item.message}</p></li>)}</ul> : <p className="form-note">No announcements yet.</p>}
@@ -317,7 +346,7 @@ export function WorkspaceView({ initial, section }: { initial: Workspace; sectio
       setNeedsRefresh(true);
     }
   }
-  async function execute<T,>(action: string, data: unknown, confirmation?: string) {
+  async function execute<T,>(action: string, data: unknown, confirmation?: string, onSaved?: (result: T) => void) {
     if (inFlight.current || (needsRefresh && action !== "logout")) return;
     inFlight.current = true;
     setBusy(true);
@@ -326,6 +355,7 @@ export function WorkspaceView({ initial, section }: { initial: Workspace; sectio
       const result = await api<T>(action, data);
       if (action === "logout") { window.location.replace("/"); return result; }
       if (confirmation) setNotice({ text: confirmation, ok: true });
+      onSaved?.(result);
       if (action !== "admin-history") await refreshWorkspace();
       return result;
     } catch (error) {

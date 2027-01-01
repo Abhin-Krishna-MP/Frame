@@ -15,6 +15,9 @@ function teamFrom(row: TeamRow) {
 export function teamWritable(event: Event, team: { exceptionUntil: string | null }, now = new Date().toISOString()) {
   return eventState(event, now).open || !!(event.submissionsEnabled && team.exceptionUntil && team.exceptionUntil > now && now >= event.deadline && now < event.judgingAt && !eventState(event, now).galleryOpen);
 }
+export function teamProfileWritable(event: Event, team: { exceptionUntil: string | null }, now = new Date().toISOString()) {
+  return now < event.deadline || teamWritable(event, team, now);
+}
 export function judgingOpen(event: Event, now = new Date().toISOString()) {
   return now >= event.judgingAt && now < event.judgingClose && !event.resultsPublished;
 }
@@ -100,6 +103,7 @@ export async function workspace(actor: Actor): Promise<Workspace> {
     if (view.team) {
       view.team.selected = view.entry?.finalData?.challenge ?? view.team.selected ?? view.entry?.data.challenge ?? null;
       view.editable = teamWritable(event, view.team);
+      view.teamProfileEditable = teamProfileWritable(event, view.team, publicState.now);
       view.canSpin = !view.team.selected && (publicState.now < event.deadline || view.editable);
       view.spinOptions = seededChallenges.map(({ slug, name, shortName, art, palette }) => ({ slug, name, shortName, art, palette }));
       const selected = view.team.selected;

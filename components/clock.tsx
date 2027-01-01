@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Upload } from "lucide-react";
 import { useEvent } from "./shell";
 import { AnimatedIcon, DigitRoll, MagneticButton } from "./motion";
@@ -19,7 +20,10 @@ export function useServerTime() {
 }
 
 export function Clock({ date }: { date: string }) {
-  const time = useServerTime();
+  return <ClockDisplay date={date} time={useServerTime()} />;
+}
+
+function ClockDisplay({ date, time }: { date: string; time: number }) {
   const seconds = Math.max(0, Math.ceil((Date.parse(date) - time) / 1000));
   const urgency = seconds > 0 && seconds <= 3600 ? "critical" : seconds > 0 && seconds <= 86400 ? "soon" : undefined;
   const parts = [
@@ -55,7 +59,7 @@ export function HeroActions() {
   return (
     <div className="hero-deadline">
       <p className="eyebrow">{deadlineReached ? "Submission closed" : "Submission deadline"}</p>
-      <Clock date={event.deadline} />
+      <ClockDisplay date={event.deadline} time={time} />
       {event.open && !deadlineReached ? (
         <MagneticButton variant="gold" className="submit" href="/workspace?section=submission">
           <AnimatedIcon motion="upload"><Upload size={18} /></AnimatedIcon>
@@ -73,10 +77,10 @@ export function HeroActions() {
 }
 
 export function RegistrationLink() {
-  const event = useEvent();
   return (
-    <MagneticButton variant="secondary" href={event.registration ? "/register" : "/login"}>
-      {event.registration ? "Register Team" : "Team Sign In"}
-    </MagneticButton>
+    <>
+      <MagneticButton variant="secondary" href="/register">Register Team</MagneticButton>
+      <Link className="text-link hero-team-sign-in" href="/login">Team Sign In</Link>
+    </>
   );
 }

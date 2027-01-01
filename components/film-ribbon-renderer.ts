@@ -9,7 +9,7 @@ const frames = Object.values(characterArtwork);
 const cellWidth = 320;
 const cellHeight = 220;
 
-async function createAtlas() {
+async function paintAtlas() {
   const images = await Promise.all(frames.map(async name => {
     const image = new Image();
     image.src = `/art/${name}.webp`;
@@ -63,7 +63,16 @@ async function createAtlas() {
       ctx.globalCompositeOperation = "source-over";
     }
   }
-  const texture = new CanvasTexture(canvas);
+  return canvas;
+}
+
+let atlasSource: Promise<HTMLCanvasElement> | undefined;
+async function createAtlas() {
+  const source = await (atlasSource ??= paintAtlas().catch(error => {
+    atlasSource = undefined;
+    throw error;
+  }));
+  const texture = new CanvasTexture(source);
   texture.colorSpace = SRGBColorSpace;
   texture.wrapS = RepeatWrapping;
   return texture;
@@ -187,6 +196,13 @@ export async function createFilmRibbon(canvas: HTMLCanvasElement, portrait: HTML
   let height = 0;
   let homeX = 0;
   let homeY = 0;
+  let baseRatio = 1;
+  let bufferRatio = 0;
+  let resolution = 1;
+  let busyFrames = 0;
+  const context = renderer.getContext();
+  const gl = "fenceSync" in context ? context : null;
+  let frameFence: WebGLSync | null = null;
 
   return {
     resize(view: DOMRect, chair: DOMRect, compact: boolean, tablet: boolean) {
@@ -200,8 +216,8 @@ export async function createFilmRibbon(canvas: HTMLCanvasElement, portrait: HTML
         ribbon.geometry.dispose();
         ribbon.geometry = ribbonGeometry(width, height, compact, tablet, frames.length);
         const budget = compact ? 680_000 : 1_350_000;
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.5, Math.sqrt(budget / (width * height)));
-        renderer.setDrawingBufferSize(width, height, pixelRatio);
+        baseRatio = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.5, Math.sqrt(budget / (width * height)));
+        bufferRatio = 0;
       }
       const unitsPerPixel = cameraDepth * viewScale / height;
       director.scale.set(chair.width * unitsPerPixel, chair.height * unitsPerPixel, 1);
@@ -209,7 +225,25 @@ export async function createFilmRibbon(canvas: HTMLCanvasElement, portrait: HTML
       homeY = (height / 2 - chair.top - chair.height / 2 + view.top) * unitsPerPixel;
     },
     refreshPortrait,
+    pace(frameTime: number, target: number) {
+      busyFrames = frameTime > target * 1.7 ? busyFrames + 1 : Math.max(0, busyFrames - 1);
+      if (busyFrames >= 5 && resolution > 0.5) {
+        resolution = Math.max(0.5, resolution * 0.8);
+        busyFrames = 0;
+      }
+    },
     render(x: number, y: number, elapsed: number, entrance: boolean) {
+      if (gl && frameFence) {
+        const status = gl.clientWaitSync(frameFence, 0, 0);
+        if (status === gl.TIMEOUT_EXPIRED) return false;
+        gl.deleteSync(frameFence);
+        frameFence = null;
+      }
+      const pixelRatio = baseRatio * resolution;
+      if (bufferRatio !== pixelRatio) {
+        renderer.setDrawingBufferSize(width, height, pixelRatio);
+        bufferRatio = pixelRatio;
+      }
       uniforms.time.value = elapsed;
       uniforms.pointer.value[0] = x;
       uniforms.pointer.value[1] = -y;
@@ -220,8 +254,14 @@ export async function createFilmRibbon(canvas: HTMLCanvasElement, portrait: HTML
       portraitMaterial.opacity = entrance ? smooth((elapsed - .45) / .84) : 1;
       renderer.render(scene, camera);
       if (shaderFailed) throw new Error("The film ribbon shader could not compile");
+      if (gl) {
+        frameFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+      }
+      return true;
     },
     dispose() {
+      if (frameFence) gl?.deleteSync(frameFence);
       ribbon.geometry.dispose();
       material.dispose();
       atlas.dispose();

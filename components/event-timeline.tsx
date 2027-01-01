@@ -106,6 +106,7 @@ export function TimelineSection() {
   const section = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const lightFrame = useRef(0);
+  const lightPointer = useRef<{ x: number; y: number } | null>(null);
   const cursorLight = useRef<HTMLDivElement>(null);
   const states = getStates(event);
   const active = states.indexOf("current");
@@ -150,6 +151,12 @@ export function TimelineSection() {
     setTravelling(null);
   }, [lit]);
 
+  const clearLightPointer = () => {
+    lightPointer.current = null;
+    cancelAnimationFrame(lightFrame.current);
+    lightFrame.current = 0;
+  };
+
   return <section className="roadmap-section" ref={section} aria-labelledby={id + "-heading"} data-final={states[5] === "current"}>
     <div className="roadmap-floor" aria-hidden="true"/>
     <div className="roadmap-heading">
@@ -160,15 +167,20 @@ export function TimelineSection() {
     <div className="roadmap-scroll" ref={scroller}>
       <div className="roadmap-scene" data-spot-act={hovered ?? undefined} data-advance={travelling ? lit : undefined}
         onPointerMove={event => {
-          if (event.pointerType !== "mouse" || lightFrame.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          if (event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          lightPointer.current = { x: event.clientX, y: event.clientY };
+          if (lightFrame.current) return;
           const scene = event.currentTarget;
-          const { clientX, clientY } = event;
           lightFrame.current = requestAnimationFrame(() => {
-            const { left, top } = scene.getBoundingClientRect();
-            if (cursorLight.current) cursorLight.current.style.transform = `translate3d(${clientX - left}px, ${clientY - top}px, 0)`;
             lightFrame.current = 0;
+            const point = lightPointer.current;
+            if (!point || !cursorLight.current) return;
+            const { left, top } = scene.getBoundingClientRect();
+            cursorLight.current.style.transform = `translate3d(${point.x - left}px, ${point.y - top}px, 0)`;
           });
         }}
+        onPointerLeave={clearLightPointer}
+        onPointerCancel={clearLightPointer}
         style={travelling ? { "--roadmap-from": `${travelling.from}px`, "--roadmap-to": `${travelling.to}px` } as CSSProperties : undefined}>
         <div className="roadmap-cursor-light" ref={cursorLight} aria-hidden="true"/>
         <div className="roadmap-beam" aria-hidden="true"/>

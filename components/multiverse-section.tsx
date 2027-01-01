@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -129,7 +130,7 @@ function ContinuousFilmstrip({
  * 6) Title & Scene Number (stable HTML accessibility)
  * 7) SelectionIndicator (diamond ornament & active accent bar)
  */
-function PortalSelector({
+const PortalSelector = memo(function PortalSelector({
   challenge,
   index,
   isSelected,
@@ -137,22 +138,21 @@ function PortalSelector({
   buttonRef,
   onSelect,
   onHoverChange,
-  onPrefetch,
   onKeyDown
 }: {
   challenge: Challenge;
   index: number;
   isSelected: boolean;
   pulseKey: number;
-  buttonRef: (el: HTMLButtonElement | null) => void;
-  onSelect: () => void;
-  onHoverChange: (hovering: boolean) => void;
-  onPrefetch: () => void;
-  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
+  buttonRef: (index: number, el: HTMLButtonElement | null) => void;
+  onSelect: (slug: string, index: number) => void;
+  onHoverChange: (slug: string, hovering: boolean) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>, index: number) => void;
 }) {
   const localRef = useRef<HTMLButtonElement | null>(null);
   const rafRef = useRef<number>(0);
-  const pointerState = useRef({ nx: 0, ny: 0, mx: 50, my: 50 });
+  const orbRef = useRef<HTMLSpanElement>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
 
   const universe = resolveUniverse(challenge);
   const theme = resolveChallengeTheme(challenge);
@@ -161,9 +161,9 @@ function PortalSelector({
   const setRefs = useCallback(
     (node: HTMLButtonElement | null) => {
       localRef.current = node;
-      buttonRef(node);
+      buttonRef(index, node);
     },
-    [buttonRef]
+    [buttonRef, index]
   );
 
   useEffect(() => () => {
@@ -174,44 +174,31 @@ function PortalSelector({
     rafRef.current = 0;
     const el = localRef.current;
     if (!el) return;
-    const { nx, ny, mx, my } = pointerState.current;
-    el.style.setProperty("--p-nx", nx.toFixed(3));
-    el.style.setProperty("--p-ny", ny.toFixed(3));
-    el.style.setProperty("--p-mx", `${mx.toFixed(1)}%`);
-    el.style.setProperty("--p-my", `${my.toFixed(1)}%`);
+    const point = pointer.current;
+    const rect = point ? orbRef.current?.getBoundingClientRect() : undefined;
+    const px = point && rect?.width ? Math.max(0, Math.min(1, (point.x - rect.left) / rect.width)) : 0.5;
+    const py = point && rect?.height ? Math.max(0, Math.min(1, (point.y - rect.top) / rect.height)) : 0.5;
+    el.style.setProperty("--p-nx", (px * 2 - 1).toFixed(3));
+    el.style.setProperty("--p-ny", (py * 2 - 1).toFixed(3));
+    el.style.setProperty("--p-mx", `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty("--p-my", `${(py * 100).toFixed(1)}%`);
   }, []);
 
-  const handlePointerEnter = () => {
-    onPrefetch();
-    onHoverChange(true);
+  const schedulePointer = () => {
+    if (!rafRef.current) rafRef.current = requestAnimationFrame(applyPointerCss);
   };
 
-  const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (isReducedMotion() || !isFinePointer()) return;
-    const orb = e.currentTarget.querySelector<HTMLElement>(".mv-portal-orb");
-    if (!orb) return;
-    const rect = orb.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-
-    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-    pointerState.current = {
-      nx: px * 2 - 1,
-      ny: py * 2 - 1,
-      mx: px * 100,
-      my: py * 100
-    };
-    if (!rafRef.current) {
-      rafRef.current = requestAnimationFrame(applyPointerCss);
-    }
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== "mouse" || isReducedMotion() || !isFinePointer()) return;
+    pointer.current = { x: event.clientX, y: event.clientY };
+    schedulePointer();
   };
 
   const handlePointerLeave = () => {
-    onHoverChange(false);
-    pointerState.current = { nx: 0, ny: 0, mx: 50, my: 50 };
-    if (!rafRef.current) {
-      rafRef.current = requestAnimationFrame(applyPointerCss);
-    }
+    onHoverChange(challenge.slug, false);
+    if (!pointer.current) return;
+    pointer.current = null;
+    schedulePointer();
   };
 
   return (
@@ -233,32 +220,33 @@ function PortalSelector({
           "--mini-sec": universe.secondaryAccent
         } as CSSProperties
       }
-      onClick={onSelect}
-      onPointerEnter={handlePointerEnter}
+      onClick={() => onSelect(challenge.slug, index)}
+      onPointerEnter={() => onHoverChange(challenge.slug, true)}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      onFocus={() => onHoverChange(true)}
-      onBlur={() => onHoverChange(false)}
-      onKeyDown={onKeyDown}
+      onPointerCancel={handlePointerLeave}
+      onFocus={() => onHoverChange(challenge.slug, true)}
+      onBlur={handlePointerLeave}
+      onKeyDown={event => onKeyDown(event, index)}
     >
       <span className="mv-portal-orb-stage">
         {/* Layer 3: Outer illumination */}
         <span className="mv-portal-outer-glow" aria-hidden="true" />
 
         {/* Clickable Circular Portal Aperture */}
-        <span className="mv-portal-orb" aria-hidden="true">
+        <span ref={orbRef} className="mv-portal-orb" aria-hidden="true">
           {/* Layer 1: Persistent Authoritative Resting Artwork & Brass Bezel */}
           <span className="mv-portal-resting">
             {universe.selectorRestingSrc ? (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={universe.selectorRestingSrc} alt="" loading="eager" />
+              <img src={universe.selectorRestingSrc} alt="" loading="lazy" decoding="async" fetchPriority="low" />
             ) : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={universe.portalArtSrc}
                 alt=""
                 className="mv-portal-art-fallback"
-                loading="eager"
+                loading="lazy" decoding="async" fetchPriority="low"
               />
             )}
           </span>
@@ -276,7 +264,7 @@ function PortalSelector({
           <span className="mv-portal-glow-layer">
             {universe.selectorGlowSrc ? (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={universe.selectorGlowSrc} alt="" loading="eager" />
+              <img src={universe.selectorGlowSrc} alt="" loading="lazy" decoding="async" fetchPriority="low" />
             ) : (
               <span className="mv-portal-fallback-ring" />
             )}
@@ -321,7 +309,7 @@ function PortalSelector({
       </span>
     </button>
   );
-}
+});
 
 /**
  * Interactive Multiverse Portal & Director's Cut Challenge Experience for the homepage.
@@ -332,6 +320,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
   const sectionRef = useRef<HTMLElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const timersRef = useRef<number[]>([]);
+  const warmedImages = useRef(new Set<string>());
 
   const [activeSlug, setActiveSlug] = useState<string>(() => challenges[0]?.slug ?? "");
   const [outgoingUniverse, setOutgoingUniverse] = useState<UniverseConfig | null>(null);
@@ -339,23 +328,19 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [travelPulse, setTravelPulse] = useState<TravelPulseState | null>(null);
   const [pulseCounts, setPulseCounts] = useState<Record<string, number>>({});
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(false);
   const [portalHovered, setPortalHovered] = useState(false);
 
   // Restore active universe in sessionStorage, fallback cleanly if deleted/hidden
   useEffect(() => {
     if (!challenges.length) return;
-    try {
-      const saved = window.sessionStorage.getItem(ACTIVE_STORAGE_KEY);
-      if (saved && challenges.some(c => c.slug === saved)) {
-        setActiveSlug(saved);
-      } else if (!challenges.some(c => c.slug === activeSlug)) {
-        setActiveSlug(challenges[0].slug);
-      }
-    } catch {
-      // sessionStorage may be unavailable
-    }
-  }, [challenges, activeSlug]);
+    let saved: string | null = null;
+    try { saved = window.sessionStorage.getItem(ACTIVE_STORAGE_KEY); } catch { /* Storage may be unavailable. */ }
+    setActiveSlug(current => {
+      if (saved && challenges.some(challenge => challenge.slug === saved)) return saved;
+      return challenges.some(challenge => challenge.slug === current) ? current : challenges[0].slug;
+    });
+  }, [challenges]);
 
   const activeIndex = useMemo(() => {
     const idx = challenges.findIndex(c => c.slug === activeSlug);
@@ -371,6 +356,13 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
   const active = challenges[activeIndex];
   const hoveredChallenge = hoveredIndex !== null ? challenges[hoveredIndex] : null;
   const hoveredUniverse = hoveredChallenge ? resolveUniverse(hoveredChallenge) : null;
+  const universe = useMemo(() => active ? resolveUniverse(active) : null, [active]);
+  const buttonRef = useCallback((index: number, element: HTMLButtonElement | null) => {
+    optionRefs.current[index] = element;
+  }, []);
+  const hoverOption = useCallback((slug: string, hovering: boolean) => {
+    setHoveredSlug(previous => hovering ? slug : previous === slug ? null : previous);
+  }, []);
 
   const clearTransitionTimers = useCallback(() => {
     for (const id of timersRef.current) window.clearTimeout(id);
@@ -379,37 +371,24 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
 
   useEffect(() => () => clearTransitionTimers(), [clearTransitionTimers]);
 
-  // Preload ALL resting + glowing menu sprites & continuous filmstrip upfront to guarantee zero hover flicker
+  // The selector's own images load in the browser. Warm only neighboring stage images once.
   useEffect(() => {
-    const preload = (src: string | null) => {
-      if (!src) return;
-      const img = new window.Image();
-      img.src = src;
-    };
-    preload(FILMSTRIP_SRC);
-    for (const item of challenges) {
-      const cfg = resolveUniverse(item);
-      preload(cfg.selectorRestingSrc);
-      preload(cfg.selectorGlowSrc);
-      preload(cfg.portalArtSrc);
-    }
-  }, [challenges]);
-
-  // Preload neighboring full-stage environment & props around active universe
-  useEffect(() => {
-    if (challenges.length < 2) return;
+    if (!inView || challenges.length < 2) return;
     const neighbors = [
       challenges[(activeIndex + 1) % challenges.length],
       challenges[(activeIndex - 1 + challenges.length) % challenges.length]
     ];
     for (const item of neighbors) {
       const cfg = resolveUniverse(item);
-      for (const src of [cfg.environmentSrc, cfg.portalArtSrc, ...cfg.props.map(p => p.src)]) {
-        const img = new window.Image();
-        img.src = src;
+      for (const src of [cfg.environmentSrc, cfg.portalArtSrc, ...cfg.props.map(prop => prop.src)]) {
+        if (warmedImages.current.has(src)) continue;
+        warmedImages.current.add(src);
+        const image = new window.Image();
+        image.fetchPriority = "low";
+        image.src = src;
       }
     }
-  }, [challenges, activeIndex]);
+  }, [challenges, activeIndex, inView]);
 
   const selectUniverse = useCallback(
     (nextSlug: string, nextIdx?: number) => {
@@ -477,59 +456,104 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [challenges.length]);
 
-  // Subtle GPU-composited 2.5D pointer parallax driving --mv-px / --mv-py on stage
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section || isReducedMotion() || !isFinePointer()) return;
-
+    if (!section || !inView) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const fine = matchMedia("(any-hover: hover) and (any-pointer: fine)");
     let raf = 0;
+    let last = 0;
     let curX = 0;
     let curY = 0;
     let targetX = 0;
     let targetY = 0;
+    let pointer: { x: number; y: number } | undefined;
 
-    const tick = () => {
-      curX += (targetX - curX) * 0.14;
-      curY += (targetY - curY) * 0.14;
-      section.style.setProperty("--mv-px", curX.toFixed(4));
-      section.style.setProperty("--mv-py", curY.toFixed(4));
+    const tick = (now: number) => {
+      raf = 0;
+      if (pointer) {
+        const rect = section.getBoundingClientRect();
+        if (rect.width && rect.height) {
+          targetX = Math.max(-1, Math.min(1, ((pointer.x - rect.left) / rect.width) * 2 - 1));
+          targetY = Math.max(-1, Math.min(1, ((pointer.y - rect.top) / rect.height) * 2 - 1));
+        }
+        pointer = undefined;
+      }
+      const factor = 1 - Math.exp(-Math.min(100, now - (last || now - 16)) / 105);
+      last = now;
+      curX += (targetX - curX) * factor;
+      curY += (targetY - curY) * factor;
       if (Math.abs(targetX - curX) > 0.002 || Math.abs(targetY - curY) > 0.002) {
         raf = requestAnimationFrame(tick);
       } else {
-        raf = 0;
+        curX = targetX;
+        curY = targetY;
+        last = 0;
       }
+      section.style.setProperty("--mv-px", curX.toFixed(4));
+      section.style.setProperty("--mv-py", curY.toFixed(4));
     };
 
-    const scheduleTick = () => {
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || reduced.matches || !fine.matches || document.hidden) return;
+      pointer = { x: event.clientX, y: event.clientY };
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
-    const onMove = (e: PointerEvent) => {
-      const rect = section.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      targetX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
-      targetY = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
-      scheduleTick();
-    };
-
     const onLeave = () => {
-      targetX = 0;
-      targetY = 0;
-      scheduleTick();
+      pointer = undefined;
+      targetX = targetY = 0;
+      if (!raf && (curX || curY)) raf = requestAnimationFrame(tick);
+    };
+    const reset = () => {
+      cancelAnimationFrame(raf);
+      raf = last = curX = curY = targetX = targetY = 0;
+      pointer = undefined;
+      section.style.removeProperty("--mv-px");
+      section.style.removeProperty("--mv-py");
     };
 
     section.addEventListener("pointermove", onMove, { passive: true });
     section.addEventListener("pointerleave", onLeave, { passive: true });
+    section.addEventListener("pointercancel", onLeave, { passive: true });
+    window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
+    reduced.addEventListener("change", reset);
+    fine.addEventListener("change", reset);
     return () => {
-      if (raf) cancelAnimationFrame(raf);
+      reset();
       section.removeEventListener("pointermove", onMove);
       section.removeEventListener("pointerleave", onLeave);
+      section.removeEventListener("pointercancel", onLeave);
+      window.removeEventListener("blur", reset);
+      document.removeEventListener("visibilitychange", reset);
+      reduced.removeEventListener("change", reset);
+      fine.removeEventListener("change", reset);
     };
-  }, []);
+  }, [inView]);
 
-  if (!challenges.length || !active) {
+  const handleOptionKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let targetIdx = -1;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      targetIdx = (idx + 1) % challenges.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      targetIdx = (idx - 1 + challenges.length) % challenges.length;
+    } else if (event.key === "Home") {
+      targetIdx = 0;
+    } else if (event.key === "End") {
+      targetIdx = challenges.length - 1;
+    }
+    if (targetIdx >= 0) {
+      event.preventDefault();
+      const target = challenges[targetIdx];
+      selectUniverse(target.slug, targetIdx);
+      optionRefs.current[targetIdx]?.focus();
+    }
+  }, [challenges, selectUniverse]);
+
+  if (!active || !universe) {
     return (
       <section id="choose-universe" className="mv-section mv-section--empty" aria-labelledby="choose-title">
         <div className="mv-empty-inner">
@@ -546,7 +570,6 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
     );
   }
 
-  const universe: UniverseConfig = resolveUniverse(active);
   const activeTheme = resolveChallengeTheme(active);
   const sceneNum = String(activeIndex + 1).padStart(2, "0");
 
@@ -566,24 +589,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
     else navigate();
   };
 
-  const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
-    let targetIdx = -1;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      targetIdx = (idx + 1) % challenges.length;
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      targetIdx = (idx - 1 + challenges.length) % challenges.length;
-    } else if (event.key === "Home") {
-      targetIdx = 0;
-    } else if (event.key === "End") {
-      targetIdx = challenges.length - 1;
-    }
-    if (targetIdx >= 0) {
-      event.preventDefault();
-      const target = challenges[targetIdx];
-      selectUniverse(target.slug, targetIdx);
-      optionRefs.current[targetIdx]?.focus();
-    }
-  };
+
 
   const sectionVars = {
     "--mv-accent": universe.accentColor,
@@ -601,6 +607,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
       className="mv-section"
       aria-labelledby="choose-title"
       data-theme={universe.themeKey}
+      data-in-view={inView ? "true" : "false"}
       data-character-pair={active.palette ? "true" : undefined}
       data-profile={universe.animationProfile}
       data-phase={transitionPhase}
@@ -690,6 +697,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
               router.prefetch(`/challenges/${active.slug}`);
             }}
             onPointerLeave={() => setPortalHovered(false)}
+            onPointerCancel={() => setPortalHovered(false)}
             onClick={handleEnterUniverse}
           >
             <div className="mv-portal-bloom" aria-hidden="true" />
@@ -805,17 +813,10 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
                 index={index}
                 isSelected={challenge.slug === active.slug}
                 pulseKey={pulseCounts[challenge.slug] ?? 0}
-                buttonRef={el => {
-                  optionRefs.current[index] = el;
-                }}
-                onSelect={() => selectUniverse(challenge.slug, index)}
-                onHoverChange={hovering => {
-                  setHoveredSlug(prev =>
-                    hovering ? challenge.slug : prev === challenge.slug ? null : prev
-                  );
-                }}
-                onPrefetch={() => router.prefetch(`/challenges/${challenge.slug}`)}
-                onKeyDown={e => handleOptionKeyDown(e, index)}
+                buttonRef={buttonRef}
+                onSelect={selectUniverse}
+                onHoverChange={hoverOption}
+                onKeyDown={handleOptionKeyDown}
               />
             ))}
           </div>
