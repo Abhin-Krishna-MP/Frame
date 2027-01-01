@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { InferSchemaType, QueryFilter, Model, mongo } from "mongoose";
+import { characterPairings } from "./character-pairings";
 import { challenges, defaultEvent, legacyChallengeSlugs, updateChallengeRules } from "./seed";
 import { eventFromMongo, eventToMongo } from "./mongo-models";
 import { connectMongo, prepareMongo, type MongoStore } from "./mongodb";
@@ -23,7 +24,7 @@ async function openStore() {
       }
       await prepareMongo(store);
       await store.connection.transaction(async session => {
-        await models.event.create([{ _id: 1, data: eventToMongo(defaultEvent()), characterLineup: true }], { session });
+        await models.event.create([{ _id: 1, data: eventToMongo(defaultEvent()), characterLineup: true, characterKit: true }], { session });
         await models.challenges.insertMany(challenges.map(data => ({ _id: data.slug, data })), { session });
       }).catch(async error => {
         // A second worker can finish the same explicit first-run seed.
@@ -44,6 +45,22 @@ async function openStore() {
         await models.challenges.updateMany({ _id: { $in: legacyChallengeSlugs } }, { $set: { "data.hidden": true } }, { session });
         const rules = updateChallengeRules(previous.data.rules);
         if (rules !== previous.data.rules) await models.event.updateOne({ _id: 1 }, { $set: { "data.rules": rules } }, { session });
+      });
+    }
+    if (!await models.event.exists({ _id: 1, characterKit: true })) {
+      await store.connection.transaction(async session => {
+        const result = await models.event.updateOne(
+          { _id: 1, characterKit: { $ne: true } },
+          { $set: { characterKit: true }, $inc: { writeVersion: 1 } },
+          { session }
+        );
+        if (!result.modifiedCount) return;
+        await models.challenges.bulkWrite(characterPairings.map(pairing => ({
+          updateOne: {
+            filter: { _id: pairing.slug, "data.palette": { $eq: [...pairing.previousPalette] } },
+            update: { $set: { "data.palette": [...pairing.palette] } }
+          }
+        })), { session });
       });
     }
     return store;

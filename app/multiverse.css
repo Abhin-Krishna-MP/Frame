@@ -1810,3 +1810,20 @@
     min-width: max(680px, calc(var(--portal-count) * 114px));
   }
 }
+
+.mv-section[data-character-pair] .mv-portal-art {
+  object-position: center 23%;
+}
+
+.detail-banner--universe[data-character-pair] .mv-detail-art {
+  inset-inline-start: auto;
+  width: min(64%, 800px);
+  object-position: center 13%;
+}
+
+@media (max-width: 580px) {
+  .detail-banner--universe[data-character-pair] .mv-detail-art {
+    width: 100%;
+    opacity: 0.65;
+  }
+}

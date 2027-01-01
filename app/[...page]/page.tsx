@@ -1,7 +1,9 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowUpRight, ChevronLeft, Clapperboard, ExternalLink } from "lucide-react";
+import { characterPairings } from "@/lib/character-pairings";
 import { getActor } from "@/lib/auth";
 import { publicChallenges, publicEvent, publicGallery, publicProject } from "@/lib/competition";
 import { AccountForm, Awards, Ceremony, CompetitionGuide, Gallery, Tags, TrackView } from "@/components/public";
@@ -36,8 +38,34 @@ export default async function PublicPage({ params, searchParams }: Props) {
       const challengeIndex = challenges.findIndex(item => item.slug === detail);
       const challenge = challengeIndex >= 0 ? challenges[challengeIndex] : undefined;
       if (!challenge) notFound();
+      const pairing = characterPairings.find(item => item.slug === challenge.slug);
       return <div className="inner-page">
         <UniverseDetailBanner challenge={challenge} sceneNumber={challengeIndex + 1} />
+        {pairing && <RevealOnScroll>
+          <section className="character-lineup" aria-labelledby="character-lineup-heading">
+            <h2 id="character-lineup-heading">Meet the Characters</h2>
+            <div className="character-profiles">
+              {pairing.characters.map(character => <article
+                key={character.portrait}
+                className="character-profile"
+                data-effect={character.effect}
+                style={{ "--portrait-accent": character.accent } as CSSProperties}
+              >
+                <div className="character-profile-art">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/images/characters/${character.portrait}`} alt={`Portrait of ${character.name}`}
+                    loading="lazy" decoding="async" style={{ objectPosition: character.position }} />
+                </div>
+                <div className="character-profile-copy">
+                  <p className="character-role">{character.role}</p>
+                  <h3>{character.name}</h3>
+                  <p className="character-work">{character.work}</p>
+                  <p className="character-traits">{character.traits}</p>
+                </div>
+              </article>)}
+            </div>
+          </section>
+        </RevealOnScroll>}
         <RevealOnScroll>
           {challenge.palette ? <div className="detail-body character-detail">
             <ReactiveSpotlight as="article" intensity="subtle" border={["cursor"]} className="panel prose">

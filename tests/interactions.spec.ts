@@ -132,6 +132,14 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     await expect(shutter).toHaveCount(0);
     await expect(page.locator(".detail-banner--universe")).toHaveAttribute("data-theme", "shammi-batman");
     await expect(page.getByRole("heading", { name: "Shammi × Batman", level: 1 })).toBeVisible();
+    const characters = page.getByRole("region", { name: "Meet the Characters" });
+    await expect(characters.getByRole("heading", { name: "Shammi", exact: true })).toBeVisible();
+    await expect(characters.getByRole("heading", { name: "Batman", exact: true })).toBeVisible();
+    for (const name of ["Shammi", "Batman"]) {
+      const portrait = characters.getByRole("img", { name: `Portrait of ${name}` });
+      await portrait.scrollIntoViewIfNeeded();
+      await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    }
     await expect(page.getByRole("list", { name: "Suggested colours" }).getByRole("listitem")).toHaveCount(4);
     await expect(page.getByRole("heading", { name: "Your mission" })).toBeVisible();
     await expect(page.getByText("Plot twist may arrive during development!")).toBeVisible();

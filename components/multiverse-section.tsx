@@ -601,6 +601,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
       className="mv-section"
       aria-labelledby="choose-title"
       data-theme={universe.themeKey}
+      data-character-pair={active.palette ? "true" : undefined}
       data-profile={universe.animationProfile}
       data-phase={transitionPhase}
       style={sectionVars}
@@ -856,6 +857,7 @@ export function UniverseDetailBanner({
         <header
           className="detail-banner detail-banner--universe"
           data-theme={theme.id}
+          data-character-pair={challenge.palette ? "true" : undefined}
           style={
             {
               "--mv-accent": universe.accentColor,

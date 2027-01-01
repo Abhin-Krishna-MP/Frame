@@ -1,3 +1,4 @@
+import { characterArtwork } from "./character-artwork";
 import type { Challenge } from "./model";
 import { artwork, colorRgb } from "./display";
 
@@ -214,6 +215,8 @@ const UNIVERSE_BASE: Record<string, Omit<UniverseConfig, "id" | "portalArtSrc">>
   }
 };
 
+const pairArtwork: ReadonlySet<string> = new Set(Object.values(characterArtwork));
+
 const ART_FALLBACK_KEY: Record<string, keyof typeof UNIVERSE_BASE> = {
   sherlock: "sherlock-holmes",
   wick: "john-wick",
@@ -241,7 +244,7 @@ export function resolveUniverse(challenge: Challenge): UniverseConfig {
       portalShape: "projector-aura",
       particleType: "embers",
       animationProfile: "script-float",
-      environmentSrc: portalArtSrc,
+      environmentSrc: pairArtwork.has(challenge.art) ? `/images/character-scenes/${challenge.art}.webp` : portalArtSrc,
       portalArtSrc,
       selectorRestingSrc: null,
       selectorGlowSrc: null,

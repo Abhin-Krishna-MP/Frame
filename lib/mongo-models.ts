@@ -27,12 +27,13 @@ const evaluationSchema = z.object({ scores: z.record(z.string(), z.number().int(
 type Assignment = { judge: string; entry: string };
 
 function schemas() {
-  const event = new Schema<{ _id: number; data: StoredEvent; writeVersion: number; characterLineup?: boolean }>({
+  const event = new Schema<{ _id: number; data: StoredEvent; writeVersion: number; characterLineup?: boolean; characterKit?: boolean }>({
     _id: { type: Number, enum: [1] },
     data: { type: Schema.Types.Mixed, required: true, validate: (data: StoredEvent) =>
       eventDates.every(key => data[key] instanceof Date && Number.isFinite(data[key].getTime())) && eventSchema.safeParse(eventFromMongo(data)).success },
     writeVersion: { type: Number, default: 0 },
-    characterLineup: Boolean
+    characterLineup: Boolean,
+    characterKit: Boolean
   }, options);
   const challenges = new Schema<{ _id: string; data: Challenge }>({ _id: requiredText, data: payload(challengeSchema) }, options);
   const teams = new Schema<{ _id: string; name: string; nameKey: string; data: Team; selected: string | null; exceptionUntil: Date | null }>({

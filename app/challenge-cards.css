@@ -616,3 +616,121 @@
 .character-twist {
   color: var(--gold, #ecc280);
 }
+
+.challenge-card[data-character-pair] > img {
+  object-position: center 20%;
+}
+
+.character-lineup {
+  margin-block: clamp(28px, 4vw, 54px);
+}
+
+.character-lineup h2 {
+  margin: 0 0 15px;
+  font-size: clamp(24px, 3vw, 38px);
+}
+
+.character-profiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 24px);
+}
+
+.character-profile {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  overflow: hidden;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--portrait-accent) 10%, #141820), #0e121a);
+  border: 1px solid color-mix(in srgb, var(--portrait-accent) 45%, #171b22);
+  border-radius: 12px;
+}
+
+.character-profile-art {
+  position: relative;
+  overflow: hidden;
+  min-height: 210px;
+}
+
+.character-profile-art img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.character-profile-copy {
+  align-self: center;
+  padding: clamp(12px, 2vw, 25px);
+  overflow-wrap: anywhere;
+}
+
+.character-profile-copy h3 {
+  margin: 5px 0;
+  font-size: clamp(17px, 2.2vw, 31px);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.character-profile-copy p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.character-role {
+  color: color-mix(in srgb, var(--portrait-accent) 82%, white);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.character-work {
+  color: #e3e6ea;
+  font-size: 13px;
+}
+
+.character-profile-copy .character-traits {
+  color: #bdc5cd;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+@media (max-width: 780px) {
+  .character-profile {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .character-profile-art {
+    min-height: 0;
+    aspect-ratio: 4 / 4.4;
+  }
+
+  .character-profile-copy {
+    align-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .character-profile-art img {
+    transition: scale 360ms ease;
+  }
+
+  .character-profile:hover .character-profile-art img {
+    scale: 1.04;
+  }
+
+  .character-profile[data-effect="scan"] .character-profile-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 42%, color-mix(in srgb, var(--portrait-accent) 38%, transparent), transparent 58%);
+    transform: translateY(-100%);
+    transition: transform 520ms ease;
+    pointer-events: none;
+  }
+
+  .character-profile[data-effect="scan"]:hover .character-profile-art::after {
+    transform: translateY(100%);
+  }
+}

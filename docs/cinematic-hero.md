@@ -1,6 +1,6 @@
 # Cinematic hero
 
-The homepage combines the original landscape and director artwork with a film ribbon carrying stills for the ten Cinema × Code character pairs. The director layers between the far and near arcs. Desktop, tablet, and mobile WebP renders provide the same artwork for the initial frame, reduced-motion mode, and WebGL fallback. The landscape uses a slightly compressed desktop framing to bring the planet and horizon into the panoramic hero.
+The homepage combines the original landscape and director artwork with a film ribbon carrying split portraits for the ten Cinema × Code character pairs. The director layers between the far and near arcs. Desktop, tablet, and mobile WebP renders provide the same artwork for the initial frame, reduced-motion mode, and WebGL fallback. The landscape uses a slightly compressed desktop framing to bring the planet and horizon into the panoramic hero.
 
 After the opening, only the filmstrip moves. It tilts and drifts with the pointer, and floats gently on touch layouts. The landscape, director, lighting, and dust stay fixed. Filmstrip animation pauses when the scene leaves the viewport or the document becomes hidden. Reduced-motion mode renders the same composition at rest.
 

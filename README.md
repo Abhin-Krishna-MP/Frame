@@ -15,6 +15,8 @@ The dev server defaults to port 3000. Load the homepage or request `/api/event` 
 
 On first start with an existing database, FRAME adds the character-pair challenges and hides the six previous built-in challenges. Their records remain available for existing submissions and organisers. The event’s built-in opening rule updates to match the new mission.
 
+The challenge pages use the 20 portraits from the supplied Cinema × Code Character Kit. Its pair and character accents form the first three colours of each four-colour palette. Existing databases update the original default palettes and retain organiser-edited palettes. The kit marks the Bindu portrait as a provisional depiction of Ushamma credited to Bindu Panicker. Shammi and Batman use the stills supplied in the kit.
+
 To create an administrator, supply `FRAME_ADMIN_EMAIL` and a strong `FRAME_ADMIN_PASSWORD` through a secure shell environment or an ignored `.env.local`, then run `npm run admin`. Remove the bootstrap password variable after creating the account. Sign in at `/login`, then use **Event Settings** to replace the development schedule, configure rules and prizes, and set the publication gates. Dates accept ISO-8601 offsets and are stored in UTC. The public display defaults to Asia/Kolkata.
 
 Participants can register during the registration window. Administrators can also create or import teams and provision judges with initial passwords. The judging dashboard averages the total score of each active assigned judge after all of that project’s assignments are final. Equal scores share a rank and organisers select award recipients explicitly. The private ceremony can be rehearsed before publication. It displays the results only to authenticated administrators.
