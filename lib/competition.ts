@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { challenges as seededChallenges } from "./seed";
+import { challenges as seededChallenges, defaultPrizePool } from "./seed";
 import { all, config, entryFor, exists, listChallenges, one, parseEntry, publicEventSummary, readSnapshot } from "./db";
 import { eventState, type Actor, type Event, type PublicEvent, type PublicProject, type Workspace } from "./model";
 
@@ -80,10 +80,11 @@ async function loadPublicEvent(): Promise<PublicEvent> {
   const winners = state.results ? await all("winners") : [];
   const { announcements, ...stats } = await publicEventSummary(state.challengesOpen);
   const published = await galleryProjects(winners.map(winner => winner.entry));
+  const allocatedPrizes = event.awards.reduce((sum, award) => sum + award.amount, 0);
   return {
     ...state, name: event.name, deadline: event.deadline, galleryAt: event.galleryAt, resultsAt: event.resultsAt,
     timezone: event.timezone, rules: event.rules, contact: event.contact, minTeam: event.minTeam, maxTeam: event.maxTeam, requireRepo: event.requireRepo,
-    stats: { ...stats, prize: event.awards.reduce((sum, award) => sum + award.amount, 0) },
+    stats: { ...stats, prize: allocatedPrizes || defaultPrizePool },
     milestones: [
       { date: event.registrationOpen, label: "Registration Open" }, { date: event.revealAt, label: "Challenge Reveal" }, { date: event.developmentAt, endDate: event.deadline, label: "Development Phase" }, { date: event.deadline, label: "Submission Deadline" },
       { date: event.judgingAt, endDate: event.judgingClose, label: "Judging & Evaluation" }, { date: event.resultsAt, label: "Winners Announcement" }

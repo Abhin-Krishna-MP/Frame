@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-The dev server defaults to port 3000. Load the homepage or request `/api/event` to initialise the empty database. Seeding adds the ten Cinema × Code character-pair challenges, a schedule relative to initialisation, a judging rubric, and three award categories. Participation starts at zero and the prize amounts default to zero until configured. The seed adds no user accounts or winner records.
+The dev server defaults to port 3000. Load the homepage or request `/api/event` to initialise the empty database. Seeding adds the ten Cinema × Code character-pair challenges, a schedule relative to initialisation, a judging rubric, and three award categories. Participation starts at zero. The displayed prize pool defaults to ₹1,500 until individual prize amounts are configured. The seed adds no user accounts or winner records.
 
 On first start with an existing database, FRAME adds the character-pair challenges and hides the six previous built-in challenges. Their records remain available for existing submissions and organisers. The event’s built-in opening rule updates to match the new mission.
 

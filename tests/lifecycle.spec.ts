@@ -16,6 +16,7 @@ const post = (request: APIRequestContext, action: string, data: unknown) =>
 test("competition lifecycle preserves private data and enforces role and time boundaries", async ({ page, browser, playwright }) => {
   await page.goto("/");
   const preview = await page.screenshot();
+  await expect(page.getByLabel("Competition statistics").getByText("₹1,500", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Register Team", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Team Sign In", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ten Character Pairs. One Mission." })).toBeVisible();
@@ -297,6 +298,7 @@ test("competition lifecycle preserves private data and enforces role and time bo
   expect(results.admin?.entries[0].average).toBe(89);
   expect(results.admin?.audit.length).toBeGreaterThan(5);
   await page.goto("/awards");
+  await expect(page.getByText("₹1,500 total prize pool", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Flight Ledger II" })).toBeVisible();
   await page.getByRole("link", { name: "Ceremony Mode" }).click();
   await page.getByRole("button", { name: "Reveal Winner" }).click();

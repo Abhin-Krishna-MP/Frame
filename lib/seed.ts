@@ -3,6 +3,8 @@ import type { Challenge, Event } from "./model";
 import { characterMission, characterPairings, characterPlotTwist } from "./character-pairings";
 import { challengeSchema } from "./model";
 
+export const defaultPrizePool = 1500;
+
 export const legacyChallengeSlugs = ["sherlock-holmes", "john-wick", "interstellar", "inception", "the-avengers", "custom-universe"];
 const previousOpeningRule = "Build an original web experience that solves the selected fictional problem.";
 export const characterOpeningRule = "Build an original, functional website inspired by your selected character pairing’s personality. You decide what the website does.";

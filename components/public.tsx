@@ -282,6 +282,7 @@ export function Awards() {
       <div>
         <p className="eyebrow">The Final Act</p>
         <h1>Awards &amp; Prizes.</h1>
+        <p><strong>{money(event.stats.prize)}</strong> total prize pool</p>
         <p>{event.results ? "Meet the projects recognised by the FRAME jury." : "Celebrating creativity, innovation and outstanding solutions."}</p>
         {event.results ? (
           <MagneticButton variant="gold" href="/awards/ceremony">
