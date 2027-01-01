@@ -3,8 +3,9 @@ import {
   RepeatWrapping, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderer
 } from "three";
 import { cameraDepth, cameraFov, ribbonGeometry, viewScale } from "./film-ribbon-path";
+import { characterArtwork } from "@/lib/character-artwork";
 
-const frames = ["sherlock", "wick", "interstellar", "inception", "avengers"];
+const frames = Object.values(characterArtwork);
 const cellWidth = 320;
 const cellHeight = 220;
 

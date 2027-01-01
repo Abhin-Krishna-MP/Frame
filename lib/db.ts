@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { InferSchemaType, QueryFilter, Model, mongo } from "mongoose";
-import { challenges, defaultEvent } from "./seed";
+import { challenges, defaultEvent, legacyChallengeSlugs, updateChallengeRules } from "./seed";
 import { eventFromMongo, eventToMongo } from "./mongo-models";
 import { connectMongo, prepareMongo, type MongoStore } from "./mongodb";
 import type { Entry } from "./model";
@@ -23,11 +23,27 @@ async function openStore() {
       }
       await prepareMongo(store);
       await store.connection.transaction(async session => {
-        await models.event.create([{ _id: 1, data: eventToMongo(defaultEvent()) }], { session });
+        await models.event.create([{ _id: 1, data: eventToMongo(defaultEvent()), characterLineup: true }], { session });
         await models.challenges.insertMany(challenges.map(data => ({ _id: data.slug, data })), { session });
       }).catch(async error => {
         // A second worker can finish the same explicit first-run seed.
         if (!await models.event.exists({ _id: 1 })) throw error;
+      });
+    }
+    if (!await models.event.exists({ _id: 1, characterLineup: true })) {
+      await store.connection.transaction(async session => {
+        const previous = await models.event.findOneAndUpdate(
+          { _id: 1, characterLineup: { $ne: true } },
+          { $set: { characterLineup: true }, $inc: { writeVersion: 1 } },
+          { session }
+        );
+        if (!previous) return;
+        await models.challenges.bulkWrite(challenges.map(data => ({
+          updateOne: { filter: { _id: data.slug }, update: { $setOnInsert: { data } }, upsert: true }
+        })), { session });
+        await models.challenges.updateMany({ _id: { $in: legacyChallengeSlugs } }, { $set: { "data.hidden": true } }, { session });
+        const rules = updateChallengeRules(previous.data.rules);
+        if (rules !== previous.data.rules) await models.event.updateOne({ _id: 1 }, { $set: { "data.rules": rules } }, { session });
       });
     }
     return store;

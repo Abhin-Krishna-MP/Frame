@@ -12,3 +12,7 @@ export const emptyProject: Project = {
 export const formatDate = (date: string, timezone: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: timezone, timeZoneName: "short" }).format(new Date(date));
 export const money = (amount: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
+
+export function colorRgb(hex: string) {
+  return [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16)).join(", ");
+}

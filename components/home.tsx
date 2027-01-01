@@ -35,9 +35,9 @@ export function Home({ challenges }: { challenges: Challenge[] }) {
       <section className="hero" aria-labelledby="hero-title">
         <CinematicScene />
         <div className="hero-copy">
-          <p className="eyebrow eyebrow-rule">A Cinematic Web Development Challenge</p>
-          <h1 id="hero-title" tabIndex={-1}>Every Universe.<br /><em>A New Possibility.</em></h1>
-          <p className="hero-summary">Choose a cinematic world. Solve its problem.<br />Build a web experience that brings it to life.</p>
+          <p className="eyebrow eyebrow-rule">Cinema × Code</p>
+          <h1 id="hero-title" tabIndex={-1}>Ten Character Pairs.<br /><em>One Mission.</em></h1>
+          <p className="hero-summary">Pick a character pair and turn its personality into a functional website.</p>
           <div className="hero-buttons">
             <MagneticButton variant="gold" href="/challenges">
               <AnimatedIcon motion="right"><ArrowRight size={19} /></AnimatedIcon>

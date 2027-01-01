@@ -219,6 +219,7 @@ function PortalSelector({
       ref={setRefs}
       type="button"
       role="option"
+      aria-label={challenge.name}
       aria-selected={isSelected}
       aria-pressed={isSelected}
       data-selected={isSelected ? "true" : undefined}
@@ -306,7 +307,7 @@ function PortalSelector({
           {sceneNum}
           <i aria-hidden="true" />
         </span>
-        <span className="mv-portal-title">{challenge.name}</span>
+        <span className="mv-portal-title">{challenge.shortName ?? challenge.name}</span>
       </span>
 
       {/* Layer 7: Ornamental Selection Indicator */}
@@ -530,14 +531,14 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
 
   if (!challenges.length || !active) {
     return (
-      <section className="mv-section mv-section--empty" aria-labelledby="choose-title">
+      <section id="choose-universe" className="mv-section mv-section--empty" aria-labelledby="choose-title">
         <div className="mv-empty-inner">
           <div className="mv-eyebrow-row">
             <span className="eyebrow">The Challenges</span>
             <span className="mv-eyebrow-rule" aria-hidden="true" />
           </div>
           <h2 id="choose-title" className="mv-heading">
-            Choose Your <em className="mv-heading-accent">Universe</em>
+            Choose Your <em className="mv-heading-accent">Character Pair</em>
           </h2>
           <p className="state-message">The challenges will be revealed here when the competition opens.</p>
         </div>
@@ -636,13 +637,11 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
           </div>
 
           <h2 id="choose-title" className="mv-heading">
-            Choose Your <em className="mv-heading-accent">Universe</em>
+            Choose Your <em className="mv-heading-accent">Character Pair</em>
           </h2>
 
           <p className="mv-intro">
-            {challenges.length === 6
-              ? "Six cinematic worlds. Six unique problems. One competition."
-              : `${challenges.length} cinematic worlds. Unique problems. One competition.`}
+            Pick a pairing and build a website inspired by its personality.
           </p>
 
           <div
@@ -670,7 +669,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
                 onClick={handleEnterUniverse}
                 onPointerEnter={() => router.prefetch(`/challenges/${active.slug}`)}
               >
-                Enter This Universe{" "}
+                View Challenge{" "}
                 <AnimatedIcon motion="right">
                   <ArrowRight size={17} />
                 </AnimatedIcon>
@@ -796,7 +795,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
           <div
             className="mv-selector-row"
             role="listbox"
-            aria-label="Choose challenge universe"
+            aria-label="Choose a character pair"
           >
             {challenges.map((challenge, index) => (
               <PortalSelector
@@ -849,7 +848,7 @@ export function UniverseDetailBanner({
           All challenges
         </Link>
         <Link href="/#choose-universe" className="text-link mv-back-multiverse">
-          <Compass size={15} aria-hidden="true" /> Switch Universe
+          <Compass size={15} aria-hidden="true" /> Switch Character Pair
         </Link>
       </div>
 

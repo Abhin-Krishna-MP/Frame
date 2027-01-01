@@ -25,7 +25,7 @@ for (const [width, height] of [[1920,1080], [1648,928], [1536,864], [1440,900], 
       expect(viewportLayout[2].height).toBeLessThan(440);
       expect(viewportLayout[3].height).toBeLessThan(580);
     }
-    const title = page.getByRole("heading", { name: "Every Universe. A New Possibility." });
+    const title = page.getByRole("heading", { name: "Ten Character Pairs. One Mission." });
     await expect(title).toBeVisible();
     const scene = page.locator(".cinematic-scene");
     await expect(scene.locator("img")).toHaveCount(2);

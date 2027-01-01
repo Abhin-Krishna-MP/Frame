@@ -179,7 +179,7 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
           {!challenge && <option value={project.challenge}>{project.challenge}</option>}{view.challenges.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
         </select></label>
         {challenge?.custom && <label>Custom movie or character<input maxLength={120} value={project.customUniverse} onChange={e => update("customUniverse", e.target.value)}/></label>}
-        <label>Fictional scenario<textarea rows={4} maxLength={2500} value={project.scenario} onChange={e => update("scenario", e.target.value)}/></label>
+        <label>{challenge?.palette ? "Character inspiration" : "Fictional scenario"}<textarea rows={4} maxLength={2500} value={project.scenario} onChange={e => update("scenario", e.target.value)}/></label>
         <label>Project description<textarea rows={5} maxLength={4500} value={project.description} onChange={e => update("description", e.target.value)}/></label>
       </fieldset>}
       {step === 1 && <fieldset key="step-1" disabled={!editable || busy} className="form-stack cin-step-pane">
@@ -234,14 +234,14 @@ function TeamDashboard({ view, section, chosen, execute, busy }: { view: Workspa
   const challenge = view.challenges.find(item => item.slug === team.selected);
   return <div className="workspace-columns">
     <Section title={team.name} subtitle={view.event.phase}>
-      <dl className="record"><dt>Team leader</dt><dd>{team.leader}</dd><dt>Challenge</dt><dd>{challenge?.name || "Choose your universe"}</dd>
+      <dl className="record"><dt>Team leader</dt><dd>{team.leader}</dd><dt>Challenge</dt><dd>{challenge?.name || team.selected || "Choose your character pair"}</dd>
       <dt>Submission status</dt><dd>{entry?.submittedAt ? "Final project submitted" : entry ? "Draft saved" : "No submission yet"}</dd>
       <dt>Deadline</dt><dd>{formatDate(view.event.deadline, view.event.timezone)}</dd></dl>
       {view.editable && !!view.challenges.length && <form className="form-stack team-choice" onSubmit={e => {
         e.preventDefault();
         void execute("choose", { challenge: field(new FormData(e.currentTarget), "challenge") }, "Team challenge set.");
       }}><label>Choose a team challenge<select name="challenge" defaultValue={team.selected ?? ""} required>
-        <option value="">Select a universe</option>{view.challenges.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+        <option value="">Select a character pair</option>{view.challenges.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
       </select></label><CinematicButton variant="secondary" disabled={busy}>Set Team Challenge</CinematicButton></form>}
       <div className="button-row"><MagneticButton variant="gold" href="/workspace?section=submission">{entry ? "Open Submission" : "Start Submission"}<AnimatedIcon motion="right"><ArrowRight size={16}/></AnimatedIcon></MagneticButton><Link href="/challenges" className="text-link">Explore challenges</Link></div>
     </Section>

@@ -17,7 +17,7 @@ import { publicEvent } from "@/lib/competition";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: { default: "FRAME — A Cinematic Web Development Competition", template: "%s | FRAME" },
-  description: "Choose a cinematic world. Solve its problem. Build a web experience that brings it to life.",
+  description: "Choose a cinematic character pair and build a functional website inspired by its personality.",
   icons: { icon: "/frame.svg" }
 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

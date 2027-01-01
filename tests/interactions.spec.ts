@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
+import { characterPairings } from "../lib/character-pairings";
 
 test.describe("cinematic interaction & multiverse portal experience", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
 
-  test("multiverse selector independent ignition, persistent filmstrip, all 6 universes, keyboard, and global motion", async ({ page }) => {
+  test("multiverse selector independent ignition, persistent filmstrip, all 10 character pairs, keyboard, and global motion", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/");
-    await expect(page.locator(".cin-nav-indicator")).toHaveAttribute("data-ready", "true");
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.getByRole("button", { name: "Close navigation" }).click();
 
     // 1. Primary MagneticButton tracks cursor and resets smoothly without shifting inner label
     const exploreBtn = page.getByRole("link", { name: "Explore Challenges" });
@@ -34,16 +36,16 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     const mvSection = page.locator("#choose-universe");
     await expect(mvSection).toBeVisible();
     await mvSection.scrollIntoViewIfNeeded();
-    await expect(mvSection).toHaveAttribute("data-theme", "sherlock-holmes");
+    await expect(mvSection).toHaveAttribute("data-theme", "shammi-batman");
     await expect(mvSection.locator(".mv-scene-tag")).toContainText("SCENE 01");
-    await expect(mvSection.locator(".mv-scene-tag")).toContainText("MYSTERY");
+    await expect(mvSection.locator(".mv-scene-tag")).toContainText("CONTROLLED");
     await expect(mvSection.locator(".mv-portal-canvas")).toBeVisible();
     await expect(mvSection.locator(".mv-filmstrip-base")).toBeVisible();
-    await expect(mvSection.locator(".mv-prop")).toHaveCount(3);
+    await expect(mvSection.locator(".mv-prop")).toHaveCount(0);
 
     // 3b. Independent layered portal resting vs hovered states without title jitter or sibling glow leaks
     const portalButtons = mvSection.locator(".mv-portal-btn");
-    await expect(portalButtons).toHaveCount(6);
+    await expect(portalButtons).toHaveCount(10);
     const firstBtn = portalButtons.nth(0);
     const secondBtn = portalButtons.nth(1);
     const thirdBtn = portalButtons.nth(2);
@@ -98,31 +100,22 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     ).toBeGreaterThan(0.35);
     expect(frameIntervals.length).toBeGreaterThan(8);
 
-    // 4. All 6 portals switch active scene, accent, filmstrip light position, and persistent Canvas
-    const expectedUniverses = [
-      { idx: 1, theme: "john-wick", scene: "SCENE 02", genre: "ACTION", props: 2 },
-      { idx: 2, theme: "interstellar", scene: "SCENE 03", genre: "SCI-FI", props: 1 },
-      { idx: 3, theme: "inception", scene: "SCENE 04", genre: "ARCHITECTURE", props: 2 },
-      { idx: 4, theme: "the-avengers", scene: "SCENE 05", genre: "INITIATIVE", props: 2 },
-      { idx: 5, theme: "custom-universe", scene: "SCENE 06", genre: "ORIGINAL", props: 2 }
-    ];
-    for (const item of expectedUniverses) {
-      await portalButtons.nth(item.idx).click();
-      await expect(mvSection).toHaveAttribute("data-theme", item.theme);
-      await expect(portalButtons.nth(item.idx)).toHaveAttribute("data-selected", "true");
-      await expect(mvSection.locator(".mv-scene-tag")).toContainText(item.scene);
-      await expect(mvSection.locator(".mv-scene-tag")).toContainText(item.genre);
-      await expect(mvSection.locator(".mv-prop")).toHaveCount(item.props);
+    // Every pairing changes the active scene and accent.
+    for (const [index, pairing] of characterPairings.entries()) {
+      await portalButtons.nth(index).click();
+      await expect(mvSection).toHaveAttribute("data-theme", pairing.slug);
+      await expect(portalButtons.nth(index)).toHaveAttribute("data-selected", "true");
+      await expect(mvSection.locator(".mv-scene-tag")).toContainText(`SCENE ${String(index + 1).padStart(2, "0")}`);
+      await expect(mvSection).toHaveCSS("--mv-accent", pairing.palette[0]);
     }
 
-    // Keyboard navigation moves selection cleanly
-    await portalButtons.nth(5).focus();
+    await portalButtons.last().focus();
     await page.keyboard.press("ArrowLeft");
-    await expect(mvSection).toHaveAttribute("data-theme", "the-avengers");
-    await page.keyboard.press("ArrowLeft");
-    await expect(mvSection).toHaveAttribute("data-theme", "inception");
+    await expect(mvSection).toHaveAttribute("data-theme", "mukundan-unni-georgekutty");
+    await page.keyboard.press("Home");
+    await expect(mvSection).toHaveAttribute("data-theme", "shammi-batman");
     await portalButtons.nth(0).click();
-    await expect(mvSection).toHaveAttribute("data-theme", "sherlock-holmes");
+    await expect(mvSection).toHaveAttribute("data-theme", "shammi-batman");
 
     await expect(mvSection.locator(".mv-portal-light-pass")).toHaveCount(1);
     const activeArtwork = mvSection.locator(".mv-portal-art--incoming");
@@ -130,17 +123,20 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     await expect(activeArtwork).toHaveCSS("transform", "none");
     await expect(activeArtwork).toHaveCSS("scale", "none");
 
-    // 5. Enter This Universe launches smooth portal transition to universe-themed detail page
-    await mvSection.getByRole("link", { name: "Enter This Universe" }).click();
+    // 5. View Challenge launches smooth portal transition to universe-themed detail page
+    await mvSection.getByRole("link", { name: "View Challenge" }).click();
     const shutter = page.locator(".cin-portal-shutter");
     await expect(shutter).toBeVisible();
     await expect(shutter.locator("img")).toHaveCount(0);
-    await expect(page).toHaveURL(/\/challenges\/sherlock-holmes$/);
+    await expect(page).toHaveURL(/\/challenges\/shammi-batman$/);
     await expect(shutter).toHaveCount(0);
-    await expect(page.locator(".detail-banner--universe")).toHaveAttribute("data-theme", "sherlock-holmes");
-    await expect(page.getByRole("heading", { name: "Sherlock Holmes", level: 1 })).toBeVisible();
+    await expect(page.locator(".detail-banner--universe")).toHaveAttribute("data-theme", "shammi-batman");
+    await expect(page.getByRole("heading", { name: "Shammi × Batman", level: 1 })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Suggested colours" }).getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByRole("heading", { name: "Your mission" })).toBeVisible();
+    await expect(page.getByText("Plot twist may arrive during development!")).toBeVisible();
 
-    // 6. Navigate to Challenges Directory (/challenges), verify filters & 3D tilt cards
+    // The directory lists all ten challenges and retains card tilt.
     const indicator = page.locator(".cin-nav-indicator");
     await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(indicator).toHaveAttribute("data-ready", "true");
@@ -148,17 +144,7 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     await expect(page).toHaveURL(/\/challenges$/);
     await expect(page.getByRole("button", { name: "Open navigation" })).toHaveAttribute("aria-expanded", "false");
 
-    const filterTabs = page.locator(".cin-filter-pills");
-    const tabIndicator = filterTabs.locator(".cin-tab-indicator");
-    await expect(tabIndicator).toHaveAttribute("data-ready", "true");
-    const tabStartX = await tabIndicator.evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
-    await filterTabs.getByRole("tab", { name: "Custom Universe" }).click();
-    await expect(page.locator(".challenge-index .challenge-card")).toHaveCount(1);
-    await expect.poll(async () =>
-      tabIndicator.evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41)
-    ).toBeGreaterThan(tabStartX + 40);
-    await filterTabs.getByRole("tab", { name: "All Universes" }).click();
-    await expect(page.locator(".challenge-index .challenge-card")).toHaveCount(6);
+    await expect(page.locator(".challenge-index .challenge-card")).toHaveCount(10);
 
     const firstCard = page.locator(".challenge-index .challenge-card").first();
     const cardBox = (await firstCard.boundingBox())!;
@@ -211,8 +197,8 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     const mvSection = page.locator("#choose-universe");
     await mvSection.scrollIntoViewIfNeeded();
     await expect(mvSection).toBeVisible();
-    await mvSection.locator(".mv-portal-btn").nth(2).click();
-    await expect(mvSection).toHaveAttribute("data-theme", "interstellar");
+    await mvSection.locator(".mv-portal-btn").last().click();
+    await expect(mvSection).toHaveAttribute("data-theme", "pranchiyettan-joy-thakkolkkaran");
 
     await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(page.locator("#site-navigation")).toBeVisible();
@@ -227,8 +213,6 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
     });
     const page = await context.newPage();
     await page.goto("/");
-    await expect(page.locator(".cin-nav-indicator")).toHaveAttribute("data-ready", "true");
-
     const mvSection = page.locator("#choose-universe");
     await mvSection.scrollIntoViewIfNeeded();
     const mvBox = (await mvSection.boundingBox())!;
@@ -237,7 +221,7 @@ test.describe("cinematic interaction & multiverse portal experience", () => {
 
     const targetPortal = mvSection.locator(".mv-portal-btn").nth(1);
     await targetPortal.click();
-    await expect(mvSection).toHaveAttribute("data-theme", "john-wick");
+    await expect(mvSection).toHaveAttribute("data-theme", "dr-sunny-dr-anwar-hussain");
     await expect(mvSection).toHaveAttribute("data-phase", "idle");
     await expect(targetPortal.locator(".mv-portal-glow-layer")).toHaveCSS("opacity", "1");
 

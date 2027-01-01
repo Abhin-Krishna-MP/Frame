@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { characterArtwork } from "./character-artwork";
 
 const text = (max: number) => z.string().trim().max(max);
 const date = z.iso.datetime({ offset: true }).transform(value => new Date(value).toISOString());
@@ -9,13 +10,13 @@ export const web = z.url({ protocol: /^https?$/ }).refine(value => {
   return !url.username && !url.password;
 }, "Remove credentials from the URL").transform(value => new URL(value).href);
 const optionalUrl = z.union([z.literal(""), web]);
-const artNames = ["sherlock", "wick", "interstellar", "inception", "avengers", "custom"] as const;
+export const artNames = [...Object.values(characterArtwork), "custom", "sherlock", "wick", "interstellar", "inception", "avengers"] as const;
 const art = z.union([z.enum(artNames), z.string().regex(/^\/api\/media\/[0-9a-f-]{36}$/)]);
 
 export const challengeSchema = z.object({
-  slug, name: text(80).min(1), summary: text(170).min(1), scenario: text(2800).min(1),
+  slug, name: text(80).min(1), shortName: text(80).min(1).optional(), summary: text(170).min(1), scenario: text(2800).min(1),
   objectives: text(2500).min(1), features: text(2500).min(1), requirements: text(2500).min(1),
-  art, order: z.number().int().min(0).max(1000), hidden: z.boolean(), custom: z.boolean()
+  art, palette: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).length(4).optional(), order: z.number().int().min(0).max(1000), hidden: z.boolean(), custom: z.boolean()
 });
 export type Challenge = z.infer<typeof challengeSchema>;
 

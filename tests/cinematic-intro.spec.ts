@@ -12,7 +12,7 @@ test("the spline entrance plays behind accessible controls and replays after a r
   await page.goto("/");
   const canvas = page.locator(".cinematic-ribbon");
   const explore = page.getByRole("link", { name: "Explore Challenges" });
-  const heading = page.getByRole("heading", { name: "Every Universe. A New Possibility." });
+  const heading = page.getByRole("heading", { name: "Ten Character Pairs. One Mission." });
   await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
   await expect(canvas).not.toHaveAttribute("data-settled", "");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -31,8 +31,8 @@ test("the spline entrance plays behind accessible controls and replays after a r
 });
 
 test("a failed frame asset keeps the layered illustration and navigation usable", async ({ page }) => {
-  await page.route("**/art/wick.webp", route => route.abort());
-  const failedFrame = page.waitForEvent("requestfailed", request => request.url().endsWith("/art/wick.webp"));
+  await page.route("**/art/dr-sunny-dr-anwar-hussain.webp", route => route.abort());
+  const failedFrame = page.waitForEvent("requestfailed", request => request.url().endsWith("/art/dr-sunny-dr-anwar-hussain.webp"));
   await page.goto("/");
   await failedFrame;
   const scene = page.locator(".cinematic-scene");

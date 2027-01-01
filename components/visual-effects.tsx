@@ -95,6 +95,7 @@ export function ChallengeCardClient({ challenge }: { challenge: Challenge }) {
       tiltY={5}
       imageParallax={3.5}
       data-theme={theme.id}
+      data-character-pair={challenge.palette ? "true" : undefined}
       style={{ "--card-accent": theme.accentRgb } as React.CSSProperties}
       onClick={() => shared?.capture("challenge:" + challenge.slug, imgRef.current, "11px")}
     >
@@ -103,6 +104,9 @@ export function ChallengeCardClient({ challenge }: { challenge: Challenge }) {
       <div>
         <ChallengeTitle challenge={challenge} theme={theme} />
         <p>{challenge.summary}</p>
+        {challenge.palette && <div className="character-card-swatches" aria-hidden="true">
+          {challenge.palette.map((color, index) => <span key={index} style={{ backgroundColor: color }} />)}
+        </div>}
       </div>
       <ArrowUpRight className="card-arrow" size={16} aria-hidden="true" />
     </PerspectiveCard>
@@ -117,7 +121,7 @@ export function ChallengeDirectory({ challenges }: { challenges: Challenge[] }) 
 
   return (
     <>
-      {challenges.length > 1 && (
+      {challenges.some(item => item.custom) && challenges.some(item => !item.custom) && (
         <AnimatedTabIndicator
           className="cin-filter-pills"
           role="tablist"
@@ -126,8 +130,8 @@ export function ChallengeDirectory({ challenges }: { challenges: Challenge[] }) 
         >
           {(
             [
-              ["all", "All Universes"],
-              ["worlds", "Story Worlds"],
+              ["all", "All Challenges"],
+              ["worlds", "Character Pairs"],
               ["custom", "Custom Universe"]
             ] as const
           ).map(([key, label]) => (

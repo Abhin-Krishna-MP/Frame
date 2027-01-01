@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { cameraDepth, ribbonGeometry, viewScale } from "../components/film-ribbon-path";
+import { characterPairings } from "../lib/character-pairings";
 
 test.use({
   reducedMotion: "no-preference",
@@ -13,7 +14,7 @@ test("the projected ribbon stays continuous without folded or overlapping rails"
   type Point = { x: number; y: number };
   const signedArea = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
   for (const [width, height] of [[1920, 893], [3840, 800], [1440, 340], [1024, 713], [768, 329], [390, 524]]) {
-    const geometry = ribbonGeometry(width, height, width <= 760, width <= 1149, 5);
+    const geometry = ribbonGeometry(width, height, width <= 760, width <= 1149, characterPairings.length);
     try {
       const positions = geometry.getAttribute("position");
       const triangles = geometry.getIndex()!;

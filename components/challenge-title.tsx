@@ -1,6 +1,7 @@
 "use client";
 
 import type { Challenge } from "@/lib/model";
+import { colorRgb } from "@/lib/display";
 
 export type ChallengeThemeId =
   | "sherlock-holmes"
@@ -18,10 +19,11 @@ export type ChallengeTitleComposition =
   | "architectural-fold"
   | "metallic-heroic"
   | "editorial-dual"
-  | "cinematic-default";
+  | "cinematic-default"
+  | "character-pair";
 
 export interface ChallengeThemeConfig {
-  id: ChallengeThemeId;
+  id: string;
   genreLabel: string;
   fontFamily: string;
   fontWeight: number;
@@ -116,7 +118,7 @@ const THEMES: Record<ChallengeThemeId, ChallengeThemeConfig> = {
   },
   default: {
     id: "default",
-    genreLabel: "Featured Universe",
+    genreLabel: "Featured Challenge",
     fontFamily: "var(--serif)",
     fontWeight: 600,
     letterSpacing: "0.04em",
@@ -138,10 +140,22 @@ const ART_TO_THEME: Record<string, ChallengeThemeId> = {
 };
 
 export function resolveChallengeTheme(challenge: Challenge): ChallengeThemeConfig {
-  if (challenge.slug in THEMES) {
+  if (challenge.palette) {
+    const accentHex = challenge.palette[0];
+    return {
+      ...THEMES.default,
+      id: challenge.slug,
+      genreLabel: "",
+      composition: "character-pair",
+      letterSpacing: "-0.025em",
+      accentHex,
+      accentRgb: colorRgb(accentHex)
+    };
+  }
+  if (Object.hasOwn(THEMES, challenge.slug)) {
     return THEMES[challenge.slug as ChallengeThemeId];
   }
-  if (challenge.art in ART_TO_THEME) {
+  if (Object.hasOwn(ART_TO_THEME, challenge.art)) {
     return THEMES[ART_TO_THEME[challenge.art]];
   }
   if (challenge.custom) {
@@ -226,11 +240,12 @@ export function ChallengeTitle({
   headingLevel?: "h1" | "h3";
 }) {
   const pair = splitWords(challenge.name);
+  const [firstCharacter, secondCharacter] = challenge.name.split(" × ");
   const HeadingTag = headingLevel;
 
   return (
     <div className={`ct-lockup ct-lockup--${theme.id} ct-comp--${theme.composition}`}>
-      <span className="ct-genre">{theme.genreLabel}</span>
+      {theme.genreLabel && <span className="ct-genre">{theme.genreLabel}</span>}
       <div className="ct-title-stage">
         <HeadingTag
           className="ct-heading"
@@ -241,7 +256,12 @@ export function ChallengeTitle({
             letterSpacing: theme.letterSpacing
           }}
         >
-          {theme.composition === "victorian-two-line" && pair ? (
+          {theme.composition === "character-pair" && secondCharacter ? (
+            <>
+              <span className="ct-line ct-character-first">{firstCharacter}</span>{" "}
+              <span className="ct-line ct-character-second"><small>×</small> {secondCharacter}</span>
+            </>
+          ) : theme.composition === "victorian-two-line" && pair ? (
             <>
               <span className="ct-line ct-line--top">{pair[0]}</span>{" "}
               <span className="ct-line ct-line--main">{pair[1]}</span>

@@ -1,12 +1,12 @@
 # Cinematic hero
 
-The homepage uses the three original images supplied in `image.zip`. The landscape is opaque. The filmstrip and director exports preserve the source alpha, including the thin warm edges and dark interior areas. The WebP variants trim unused transparent canvas around the foreground artwork. The original filmstrip illustration supplies the opening shot and the fallback composition. The landscape has a slightly compressed desktop framing to bring the planet and horizon into the existing panoramic hero.
+The homepage combines the original landscape and director artwork with a film ribbon carrying stills for the ten Cinema × Code character pairs. The director layers between the far and near arcs. Desktop, tablet, and mobile WebP renders provide the same artwork for the initial frame, reduced-motion mode, and WebGL fallback. The landscape uses a slightly compressed desktop framing to bring the planet and horizon into the panoramic hero.
 
 After the opening, only the filmstrip moves. It tilts and drifts with the pointer, and floats gently on touch layouts. The landscape, director, lighting, and dust stay fixed. Filmstrip animation pauses when the scene leaves the viewport or the document becomes hidden. Reduced-motion mode renders the same composition at rest.
 
 ## Interactive film ribbon
 
-After the opening, the hero progressively loads a WebGL ribbon. The film follows a curved 3D mesh with separate front and return spans, equal-length frames, transparent sprocket holes, and depth-based lighting. The director sits between the two arcs in the depth buffer. The rear arc passes behind the silhouette and the front arc overlaps the chair. Cursor movement tilts the mesh while the landscape, chair, and site controls stay anchored. Touch devices get an ambient turn and reduced-motion or unavailable WebGL uses the illustration. [Compare two desktop pointer positions](screenshots/film-ribbon-poses.webp) or [view the mobile composition](screenshots/film-ribbon-mobile.webp).
+After the opening, the hero progressively loads a WebGL ribbon. The film follows a curved 3D mesh with separate front and return spans, equal-length frames, transparent sprocket holes, and depth-based lighting. The director sits between the two arcs in the depth buffer. The rear arc passes behind the silhouette and the front arc overlaps the chair. Cursor movement tilts the mesh while the landscape, chair, and site controls stay anchored. Touch devices get an ambient turn and reduced-motion or unavailable WebGL uses the static render. [Compare two desktop pointer positions](screenshots/film-ribbon-poses.webp) or [view the mobile composition](screenshots/film-ribbon-mobile.webp).
 
 ## Movie-cut opening
 

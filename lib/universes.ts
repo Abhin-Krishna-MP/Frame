@@ -1,5 +1,5 @@
 import type { Challenge } from "./model";
-import { artwork } from "./display";
+import { artwork, colorRgb } from "./display";
 
 export type ParticleKind = "sparks" | "rain" | "stars" | "shards" | "energy" | "embers";
 
@@ -13,14 +13,7 @@ export interface UniverseProp {
 
 export interface UniverseConfig {
   id: string;
-  themeKey:
-    | "sherlock-holmes"
-    | "john-wick"
-    | "interstellar"
-    | "inception"
-    | "the-avengers"
-    | "custom-universe"
-    | "default";
+  themeKey: string;
   genreLabel: string;
   accentColor: string;
   accentRgb: string;
@@ -231,6 +224,31 @@ const ART_FALLBACK_KEY: Record<string, keyof typeof UNIVERSE_BASE> = {
 };
 
 export function resolveUniverse(challenge: Challenge): UniverseConfig {
+  if (challenge.palette) {
+    const [accentColor, secondaryAccent] = challenge.palette;
+    const accentRgb = colorRgb(accentColor);
+    const portalArtSrc = artwork(challenge.art);
+    return {
+      id: challenge.slug,
+      themeKey: challenge.slug,
+      genreLabel: challenge.summary.split(" · ")[0].toUpperCase(),
+      accentColor,
+      accentRgb,
+      secondaryAccent,
+      secondaryRgb: colorRgb(secondaryAccent),
+      ambientColor: `rgba(${accentRgb}, 0.18)`,
+      glowColor: `rgba(${accentRgb}, 0.58)`,
+      portalShape: "projector-aura",
+      particleType: "embers",
+      animationProfile: "script-float",
+      environmentSrc: portalArtSrc,
+      portalArtSrc,
+      selectorRestingSrc: null,
+      selectorGlowSrc: null,
+      props: []
+    };
+  }
+
   const matched =
     UNIVERSE_BASE[challenge.slug] ??
     UNIVERSE_BASE[ART_FALLBACK_KEY[challenge.art]] ??

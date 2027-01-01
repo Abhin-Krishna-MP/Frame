@@ -39,7 +39,26 @@ export default async function PublicPage({ params, searchParams }: Props) {
       return <div className="inner-page">
         <UniverseDetailBanner challenge={challenge} sceneNumber={challengeIndex + 1} />
         <RevealOnScroll>
-          <div className="detail-body">
+          {challenge.palette ? <div className="detail-body character-detail">
+            <ReactiveSpotlight as="article" intensity="subtle" border={["cursor"]} className="panel prose">
+              <h2>Your character’s personality</h2>
+              <p>{challenge.scenario}</p>
+              <h2>Your design inspiration</h2>
+              <ul className="character-palette" aria-label="Suggested colours">
+                {challenge.palette.map((color, index) => <li key={index}>
+                  <span className="character-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
+                  <code>{color}</code>
+                </li>)}
+              </ul>
+              <p>{challenge.features}</p>
+            </ReactiveSpotlight>
+            <ReactiveSpotlight as="article" intensity="subtle" border={["cursor"]} className="panel prose">
+              <h2>Your mission</h2>
+              <p>{challenge.objectives}</p>
+              <p className="character-twist"><strong>{challenge.requirements}</strong></p>
+              <Link href="/rules" className="text-link">Read competition guidelines <AnimatedIcon motion="diag"><ArrowUpRight size={14}/></AnimatedIcon></Link>
+            </ReactiveSpotlight>
+          </div> : <div className="detail-body">
             <ReactiveSpotlight as="article" intensity="subtle" border={["cursor"]} className="panel prose">
               <h2>The Scenario</h2>{lines(challenge.scenario).map(value => <p key={value}>{value}</p>)}
               <h2>Objectives</h2><p>{challenge.objectives}</p>
@@ -49,11 +68,11 @@ export default async function PublicPage({ params, searchParams }: Props) {
               <h2>Functional Requirements</h2><p>{challenge.requirements}</p>
               <Link href="/rules" className="text-link">Read competition guidelines <AnimatedIcon motion="diag"><ArrowUpRight size={14}/></AnimatedIcon></Link>
             </ReactiveSpotlight>
-          </div>
+          </div>}
         </RevealOnScroll>
       </div>;
     }
-    return <div className="inner-page"><header className="page-heading"><p className="eyebrow">The Challenges</p><h1>Choose Your Universe.</h1><p>Pick a cinematic scenario and build a web experience that belongs in its world.</p></header>
+    return <div className="inner-page"><header className="page-heading"><p className="eyebrow">The Challenges</p><h1>Choose Your Character Pair.</h1><p>Pick a pair and build a functional website inspired by its personality.</p></header>
       {challenges.length ? <ChallengeDirectory challenges={challenges}/> :
         <p className="panel state-message"><Clapperboard/> The challenges are waiting to be revealed.</p>}
     </div>;

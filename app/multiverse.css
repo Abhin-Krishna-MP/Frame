@@ -1791,3 +1791,22 @@
     to { opacity: 0; transform: scale(1.56); }
   }
 }
+
+.mv-hero-title .ct-comp--character-pair .ct-heading {
+  font-size: clamp(25px, 3.3vw, 48px);
+}
+
+.mv-detail-title-wrap .ct-comp--character-pair .ct-heading {
+  font-size: clamp(27px, 4.2vw, 64px);
+}
+
+.mv-portal-title {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (max-width: 880px) {
+  .mv-selector-track {
+    min-width: max(680px, calc(var(--portal-count) * 114px));
+  }
+}

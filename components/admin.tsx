@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleAlert, Download, Expand, Plus, Search } from "lucide-react";
-import { type Challenge, type Event, type Project, type Workspace } from "@/lib/model";
+import { artNames, type Challenge, type Event, type Project, type Workspace } from "@/lib/model";
 import { imageUrl, formatDate, money } from "@/lib/display";
 import { field, ImageInput, Section, TeamFields, teamFields, type Execute } from "./workspace";
 import { AnimatedCounter, AnimatedIcon, AnimatedTabIndicator, CinematicButton, MagneticButton, ReactiveSpotlight } from "./motion";
@@ -146,7 +146,7 @@ function ConfigRows({ title, amount, records, update, min }: { title: string; am
   </fieldset>;
 }
 
-const blankChallenge: Challenge = { slug: "", name: "", summary: "", scenario: "", objectives: "", features: "", requirements: "", art: "custom", order: 6, hidden: true, custom: false };
+const blankChallenge: Challenge = { slug: "", name: "", summary: "", scenario: "", objectives: "", features: "", requirements: "", art: "custom", order: 10, hidden: true, custom: false };
 function ChallengeEditor({ challenge, execute, busy, fresh = false }: { challenge: Challenge; execute: Execute; busy: boolean; fresh?: boolean }) {
   const [art, setArt] = useState(challenge.art);
   const [uploading, setUploading] = useState(false);
@@ -159,16 +159,25 @@ function ChallengeEditor({ challenge, execute, busy, fresh = false }: { challeng
     const next = { slug: field(data, "slug"), name: field(data, "name"), summary: field(data, "summary"), scenario: field(data, "scenario"),
       objectives: field(data, "objectives"), features: field(data, "features"), requirements: field(data, "requirements"),
       order: Number(field(data, "order")), hidden: data.has("hidden"), custom: data.has("custom"), art: uploaded[0] ? imageUrl(uploaded[0]) : art };
-    if (await execute("admin-challenge", next, "Challenge saved.") && fresh) { form.reset(); setArt("custom"); setUploaded([]); }
+    const shortName = field(data, "shortName").trim() || undefined;
+    const palette = challenge.palette?.map((_, index) => field(data, `color-${index}`));
+    if (await execute("admin-challenge", { ...next, shortName, palette }, "Challenge saved.") && fresh) { form.reset(); setArt("custom"); setUploaded([]); }
   }}>
     <div className="admin-fields"><label>URL slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={challenge.slug} readOnly={!fresh} required/></label>
     <label>Challenge name<input name="name" maxLength={80} defaultValue={challenge.name} required/></label>
     <label>Display order<input type="number" min={0} max={1000} name="order" defaultValue={challenge.order} required/></label></div>
+    {challenge.palette && <label>Short name in selector<input name="shortName" maxLength={80} defaultValue={challenge.shortName}/></label>}
     <label>Card summary<input name="summary" maxLength={170} defaultValue={challenge.summary} required/></label>
-    {([["scenario", "Fictional scenario"], ["objectives", "Objectives"], ["features", "Suggested features"], ["requirements", "Functional requirements"]] as const).map(([key, label]) =>
+    {([["scenario", challenge.palette ? "Personality" : "Fictional scenario"], ["objectives", challenge.palette ? "Mission" : "Objectives"],
+      ["features", challenge.palette ? "Palette guidance" : "Suggested features"], ["requirements", challenge.palette ? "Plot twist note" : "Functional requirements"]] as const).map(([key, label]) =>
       <label key={key}>{label}<textarea rows={3} name={key} defaultValue={challenge[key]} required/></label>)}
+    {challenge.palette && <div className="admin-fields">
+      {challenge.palette.map((color, index) => <label key={index}>Colour {index + 1}
+        <input type="color" name={`color-${index}`} defaultValue={color}/>
+      </label>)}
+    </div>}
     <div className="admin-fields"><label>Built-in artwork<select disabled={uploading} value={art.startsWith("/") ? "custom" : art} onChange={e => { setArt(e.target.value); setUploaded([]); }}>
-      {["sherlock", "wick", "interstellar", "inception", "avengers", "custom"].map(value => <option key={value}>{value}</option>)}
+      {artNames.map(value => <option key={value}>{value}</option>)}
     </select></label><ImageInput ids={uploaded} onChange={setUploaded} onUploading={setUploading} label="Upload challenge artwork"/></div>
     <label className="check"><input type="checkbox" name="hidden" defaultChecked={challenge.hidden}/> Hide challenge from the public</label>
     <label className="check"><input type="checkbox" name="custom" defaultChecked={challenge.custom}/> Accept custom universe details</label>

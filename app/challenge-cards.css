@@ -2,7 +2,7 @@
    FRAME — Art-Directed Challenge Card Typography & Poster Lighting
    ============================================================================ */
 
-/* Refined "Choose Your Universe" Section Heading */
+/* Challenge section heading */
 .challenge-section .section-heading h2 em,
 .challenge-heading-accent {
   font-style: italic;
@@ -535,4 +535,84 @@
   .ct-heading .ct-line {
     background-position: 65% 50%;
   }
+}
+
+.ct-comp--character-pair .ct-heading {
+  display: grid;
+  gap: 0.18em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.ct-comp--character-pair .ct-line {
+  background: none;
+  color: #fff5e8;
+  text-shadow: 0 2px 12px #090b10;
+}
+
+.ct-comp--character-pair .ct-character-second {
+  color: rgb(var(--mv-accent-rgb, var(--card-accent, 236, 194, 128)));
+}
+
+.ct-character-second small {
+  font-family: var(--sans);
+  font-size: 0.72em;
+}
+
+.challenge-card[data-character-pair] .ct-ornament {
+  display: none;
+}
+
+.challenge-index .challenge-card[data-character-pair] {
+  aspect-ratio: auto;
+  min-height: clamp(210px, 25vw, 340px);
+}
+
+.challenge-index .challenge-card[data-character-pair] h3 {
+  font-size: clamp(17px, 8.4cqi, 34px);
+}
+
+.challenge-index .challenge-card[data-character-pair] > div {
+  padding-inline: clamp(10px, 5cqi, 22px);
+}
+
+.character-card-swatches {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.character-card-swatches span {
+  width: 20px;
+  height: 5px;
+  border-radius: 2px;
+}
+
+.character-detail .character-palette {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.character-palette li {
+  min-width: 0;
+  text-align: center;
+}
+
+.character-palette code {
+  font-size: clamp(10px, 2vw, 13px);
+}
+
+.character-swatch {
+  display: block;
+  height: 42px;
+  margin-bottom: 4px;
+  border: 1px solid #ffffff30;
+  border-radius: 5px;
+}
+
+.character-twist {
+  color: var(--gold, #ecc280);
 }

@@ -174,8 +174,8 @@ export function Gallery({ initial }: { initial: { open: boolean; projects: Publi
   return <>
     <header className="page-heading"><p className="eyebrow">The Showcase</p><h1>The Premiere.</h1><p>Explore the web experiences built for FRAME.</p></header>
     {worlds.length > 1 && (
-      <AnimatedTabIndicator className="cin-filter-pills" role="tablist" aria-label="Universe quick filters" activeKey={world || "all"}>
-        <button type="button" role="tab" aria-selected={world === ""} onClick={() => setWorld("")}>All Universes</button>
+      <AnimatedTabIndicator className="cin-filter-pills" role="tablist" aria-label="Challenge quick filters" activeKey={world || "all"}>
+        <button type="button" role="tab" aria-selected={world === ""} onClick={() => setWorld("")}>All Challenges</button>
         {worlds.map(value => (
           <button key={value} type="button" role="tab" aria-selected={world === value} onClick={() => setWorld(value)}>{value}</button>
         ))}
@@ -183,7 +183,7 @@ export function Gallery({ initial }: { initial: { open: boolean; projects: Publi
     )}
     <ReactiveSpotlight as="div" intensity="subtle" border={["cursor"]} className="gallery-filters panel">
       <label><span><Search className="cin-search-icon" size={15}/> Search projects</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Project or team"/></label>
-      <label>Universe<select value={world} onChange={e => setWorld(e.target.value)}><option value="">All universes</option>{worlds.map(value => <option key={value}>{value}</option>)}</select></label>
+      <label>Challenge<select value={world} onChange={e => setWorld(e.target.value)}><option value="">All challenges</option>{worlds.map(value => <option key={value}>{value}</option>)}</select></label>
       <label>Technology<select value={tech} onChange={e => setTech(e.target.value)}><option value="">All technologies</option>{technologies.map(value => <option key={value}>{value}</option>)}</select></label>
       <label>Sort by<select value={sort} onChange={e => setSort(e.target.value)}><option value="latest">Latest submissions</option><option value="oldest">Earliest submissions</option><option value="title">Project name</option></select></label>
     </ReactiveSpotlight>
@@ -239,7 +239,7 @@ export function CompetitionGuide({ section, title }: { section: "rules" | "faq";
     ) : (
       <div className="faq-list">
         <details className="panel"><summary>How big can my team be?</summary><p>Teams include {minTeam}–{maxTeam} people, including the leader.</p></details>
-        <details className="panel"><summary>Can I choose my own movie?</summary><p>Yes. Choose Custom Universe, then describe your movie or character, fictional scenario, and proposed solution.</p></details>
+        <details className="panel"><summary>Can I choose what my website does?</summary><p>Yes. Choose one of the ten character pairs and use its personality as inspiration. Your team decides what the website does.</p></details>
         <details className="panel"><summary>What do I need for a final submission?</summary><p>A project title, description, live website URL, public GitHub repository URL, and website thumbnail. You can save a draft first.</p></details>
         <details className="panel"><summary>When can I see the other projects?</summary><p>Visit <Link href="/gallery">The Premiere</Link> for the configured release time.</p></details>
         <details className="panel"><summary>Can I make changes after submitting?</summary><p>You may submit a new revision before the deadline. A draft does not replace your final submission until you submit it.</p></details>

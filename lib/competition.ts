@@ -41,7 +41,7 @@ async function galleryProjects(ids?: string[]): Promise<PublicProject[]> {
     const data = entry.finalData!;
     return {
       id: entry._id, team: names.get(entry.teamId)!,
-      universe: data.customUniverse || universes.get(data.challenge) || "Cinematic Universe",
+      universe: data.customUniverse || universes.get(data.challenge) || "Cinema × Code",
       title: data.title, challenge: data.challenge, customUniverse: data.customUniverse, scenario: data.scenario,
       description: data.description, live: data.live, repo: data.repo, video: data.video, commit: data.commit,
       technologies: data.technologies, thumbnail: data.thumbnail, screenshots: data.screenshots ?? [], submittedAt: entry.submittedAt!.toISOString()
