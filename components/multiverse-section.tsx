@@ -538,7 +538,7 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
             <span className="mv-eyebrow-rule" aria-hidden="true" />
           </div>
           <h2 id="choose-title" className="mv-heading">
-            Choose Your <em className="mv-heading-accent">Character Pair</em>
+            Meet the <em className="mv-heading-accent">Character Pairs</em>
           </h2>
           <p className="state-message">The challenges will be revealed here when the competition opens.</p>
         </div>
@@ -638,11 +638,11 @@ export function MultiverseChallengeSection({ challenges }: { challenges: Challen
           </div>
 
           <h2 id="choose-title" className="mv-heading">
-            Choose Your <em className="mv-heading-accent">Character Pair</em>
+            Meet the <em className="mv-heading-accent">Character Pairs</em>
           </h2>
 
           <p className="mv-intro">
-            Pick a pairing and build a website inspired by its personality.
+            Explore the pairings your team can draw after registration.
           </p>
 
           <div
@@ -890,9 +890,9 @@ export function UniverseDetailBanner({
             <p>{challenge.summary}</p>
             <MagneticButton
               variant="gold"
-              href={"/workspace?section=submission&challenge=" + challenge.slug}
+              href="/workspace"
             >
-              Choose This Challenge{" "}
+              Open Team Workspace{" "}
               <AnimatedIcon motion="right">
                 <ArrowRight size={17} />
               </AnimatedIcon>

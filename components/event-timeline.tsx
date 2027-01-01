@@ -8,7 +8,7 @@ import { useEvent } from "./shell";
 
 const acts = [
   { Icon: CalendarDays, detail: "Register your team and confirm your FRAME account before choosing a challenge." },
-  { Icon: SquarePen, detail: "Explore the character pairs and choose one to inspire your team’s website." },
+  { Icon: SquarePen, detail: "Explore the character pairs. The team leader’s spin decides which one inspires your website." },
   { Icon: CodeXml, detail: "Build, test, and polish your project. Check the competition rules before submitting." },
   { Icon: Upload, detail: "Send your final project from the team dashboard before the configured deadline." },
   { Icon: UsersRound, detail: "The jury reviews eligible projects during the evaluation period." },

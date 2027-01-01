@@ -7,13 +7,12 @@ import { Ceremony } from "@/components/public";
 import type { Award } from "@/lib/model";
 
 export const metadata: Metadata = { title: "Workspace", robots: { index: false, follow: false } };
-export default async function WorkspacePage({ searchParams }: { searchParams: Promise<{ section?: string; challenge?: string }> }) {
+export default async function WorkspacePage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
   const params = await searchParams;
   const actor = await getActor();
   if (!actor) {
     const next = new URLSearchParams();
     if (typeof params.section === "string") next.set("section", params.section);
-    if (typeof params.challenge === "string") next.set("challenge", params.challenge);
     redirect("/login?next=" + encodeURIComponent("/workspace" + (next.size ? "?" + next.toString() : "")));
   }
   if (params.section === "ceremony" && actor.role !== "admin") notFound();
@@ -28,5 +27,5 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     });
     return <div className="inner-page"><Ceremony privateAwards={awards}/></div>;
   }
-  return <WorkspaceView initial={view} section={typeof params.section === "string" ? params.section : "overview"} chosen={typeof params.challenge === "string" ? params.challenge : ""}/>;
+  return <WorkspaceView initial={view} section={typeof params.section === "string" ? params.section : "overview"}/>;
 }

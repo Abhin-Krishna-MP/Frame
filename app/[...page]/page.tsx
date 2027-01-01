@@ -100,7 +100,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
         </RevealOnScroll>
       </div>;
     }
-    return <div className="inner-page"><header className="page-heading"><p className="eyebrow">The Challenges</p><h1>Choose Your Character Pair.</h1><p>Pick a pair and build a functional website inspired by its personality.</p></header>
+    return <div className="inner-page"><header className="page-heading"><p className="eyebrow">The Challenges</p><h1>Meet the Character Pairs.</h1><p>After registration, your team leader spins once to draw the pair that will inspire your website.</p></header>
       {challenges.length ? <ChallengeDirectory challenges={challenges}/> :
         <p className="panel state-message"><Clapperboard/> The challenges are waiting to be revealed.</p>}
     </div>;

@@ -37,7 +37,7 @@ export function Home({ challenges }: { challenges: Challenge[] }) {
         <div className="hero-copy">
           <p className="eyebrow eyebrow-rule">Cinema × Code</p>
           <h1 id="hero-title" tabIndex={-1}>Ten Character Pairs.<br /><em>One Mission.</em></h1>
-          <p className="hero-summary">Pick a character pair and turn its personality into a functional website.</p>
+          <p className="hero-summary">Spin for your team’s character pair and turn its personality into a functional website.</p>
           <div className="hero-buttons">
             <MagneticButton variant="gold" href="/challenges">
               <AnimatedIcon motion="right"><ArrowRight size={19} /></AnimatedIcon>
@@ -57,7 +57,7 @@ export function Home({ challenges }: { challenges: Challenge[] }) {
       <HomeSectionReveal>
         <section className="showcase-section" aria-labelledby="showcase-title">
           <Heading eyebrow="The Showcase" title={<span id="showcase-title">Project Gallery</span>}>
-            <p>Explore all submitted projects once the submission window closes.</p>
+            <p>Browse submitted projects after the organisers publish the gallery.</p>
           </Heading>
           <div className="showcase-grid">
             <PremierePreview icon={<LockKeyhole aria-hidden="true" />} />

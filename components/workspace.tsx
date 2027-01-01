@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, CircleAlert, Clapperboard, ClipboardCheck, FileU
 import { type Project, type Workspace } from "@/lib/model";
 import { emptyProject, formatDate, imageUrl, lines, tags } from "@/lib/display";
 import { AdminDashboard } from "./admin";
+import { ChallengeWheel } from "./challenge-wheel";
 import { api, Tags } from "./public";
 import { publishEvent, useEvent } from "./shell";
 import {
@@ -135,25 +136,23 @@ export function TeamFields({ team, limits }: { team?: Workspace["team"]; limits?
     <label>Team leader<input name="leader" required maxLength={90} defaultValue={team?.leader}/></label>
     <label>Additional members <small>{limits ? `One per line. Team size ${limits[0]}–${limits[1]}, including the leader.` : "One per line"}</small><textarea rows={3} name="members" defaultValue={team?.members.join("\n")}/></label>
     <label>Institution <small>Optional</small><input name="institution" maxLength={140} defaultValue={team?.institution}/></label>
+    <label>Team description <small>Optional</small><textarea name="description" rows={3} maxLength={2000} defaultValue={team?.description}/></label>
   </>;
 }
 export const field = (data: FormData, name: string) => String(data.get(name) ?? "");
 export function teamFields(data: FormData) {
-  return { name: field(data, "name"), leader: field(data, "leader"), members: lines(field(data, "members")), institution: field(data, "institution") };
+  return { name: field(data, "name"), leader: field(data, "leader"), members: lines(field(data, "members")), institution: field(data, "institution"), description: field(data, "description") };
 }
 
-function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: string; execute: Execute; busy: boolean }) {
-  const [project, setProject] = useState<Project>(() => {
-    const current = view.entry?.data ?? { ...emptyProject, challenge: view.team?.selected || view.challenges.find(item => item.custom)?.slug || view.challenges[0]?.slug || emptyProject.challenge };
-    return view.challenges.some(item => item.slug === chosen) ? { ...current, challenge: chosen } : current;
-  });
+function Submission({ view, assigned, execute, busy }: { view: Workspace; assigned: string; execute: Execute; busy: boolean }) {
+  const [project, setProject] = useState<Project>(() => ({ ...(view.entry?.data ?? emptyProject), challenge: assigned }));
   const [step, setStep] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [technologyText, setTechnologyText] = useState(project.technologies.join(", "));
   const [receipt, setReceipt] = useState<{ id: string; submittedAt: string; title: string } | null>(null);
   const event = useEvent();
   const editable = !!view.editable && (event.open || (!!view.team?.exceptionUntil && view.team.exceptionUntil > event.now && !event.galleryOpen));
-  const challenge = view.challenges.find(item => item.slug === project.challenge);
+  const challenge = view.assignedChallenge;
   const update = <K extends keyof Project,>(key: K, value: Project[K]) => setProject(previous => ({ ...previous, [key]: value }));
   const savedFinal = view.entry?.finalData;
   async function save(final: boolean) {
@@ -175,9 +174,7 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
       {step === 0 && <fieldset key="step-0" disabled={!editable || busy} className="form-stack cin-step-pane">
         <label>Team name<input readOnly value={view.team?.name}/></label>
         <label>Project title<input maxLength={100} value={project.title} onChange={e => update("title", e.target.value)}/></label>
-        <label>Selected challenge<select value={project.challenge} onChange={e => update("challenge", e.target.value)}>
-          {!challenge && <option value={project.challenge}>{project.challenge}</option>}{view.challenges.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
-        </select></label>
+        <label>Assigned character pair<input readOnly value={challenge?.name ?? project.challenge}/></label>
         {challenge?.custom && <label>Custom movie or character<input maxLength={120} value={project.customUniverse} onChange={e => update("customUniverse", e.target.value)}/></label>}
         <label>{challenge?.palette ? "Character inspiration" : "Fictional scenario"}<textarea rows={4} maxLength={2500} value={project.scenario} onChange={e => update("scenario", e.target.value)}/></label>
         <label>Project description<textarea rows={5} maxLength={4500} value={project.description} onChange={e => update("description", e.target.value)}/></label>
@@ -220,10 +217,10 @@ function Submission({ view, chosen, execute, busy }: { view: Workspace; chosen: 
   </Section>;
 }
 
-function TeamDashboard({ view, section, chosen, execute, busy }: { view: Workspace; section: string; chosen: string; execute: Execute; busy: boolean }) {
+function TeamDashboard({ view, section, execute, busy }: { view: Workspace; section: string; execute: Execute; busy: boolean }) {
   const { team, entry } = view;
   if (!team) return <p className="error">Your account is missing a team. Contact an organiser.</p>;
-  if (section === "submission") return <Submission view={view} chosen={chosen} execute={execute} busy={busy}/>;
+  if (section === "submission" && team.selected) return <Submission view={view} assigned={team.selected} execute={execute} busy={busy}/>;
   if (section === "team") return <Section title="Team information">
     <form className="form-stack" onSubmit={e => { e.preventDefault(); void execute("team", teamFields(new FormData(e.currentTarget)), "Team information updated."); }}>
       <fieldset className="form-stack" disabled={busy || !view.editable}><TeamFields team={team} limits={[view.event.minTeam, view.event.maxTeam]}/></fieldset>
@@ -231,24 +228,19 @@ function TeamDashboard({ view, section, chosen, execute, busy }: { view: Workspa
       {view.editable && <MagneticButton variant="gold" loading={busy} loadingLabel="Saving…">Save Team</MagneticButton>}
     </form>
   </Section>;
-  const challenge = view.challenges.find(item => item.slug === team.selected);
-  return <div className="workspace-columns">
+  return <div className="form-stack">
+    <Section title="Character Draw"><ChallengeWheel view={view} execute={execute} busy={busy}/></Section>
+    <div className="workspace-columns">
     <Section title={team.name} subtitle={view.event.phase}>
-      <dl className="record"><dt>Team leader</dt><dd>{team.leader}</dd><dt>Challenge</dt><dd>{challenge?.name || team.selected || "Choose your character pair"}</dd>
+      <dl className="record"><dt>Team leader</dt><dd>{team.leader}</dd>
       <dt>Submission status</dt><dd>{entry?.submittedAt ? "Final project submitted" : entry ? "Draft saved" : "No submission yet"}</dd>
       <dt>Deadline</dt><dd>{formatDate(view.event.deadline, view.event.timezone)}</dd></dl>
-      {view.editable && !!view.challenges.length && <form className="form-stack team-choice" onSubmit={e => {
-        e.preventDefault();
-        void execute("choose", { challenge: field(new FormData(e.currentTarget), "challenge") }, "Team challenge set.");
-      }}><label>Choose a team challenge<select name="challenge" defaultValue={team.selected ?? ""} required>
-        <option value="">Select a character pair</option>{view.challenges.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
-      </select></label><CinematicButton variant="secondary" disabled={busy}>Set Team Challenge</CinematicButton></form>}
-      <div className="button-row"><MagneticButton variant="gold" href="/workspace?section=submission">{entry ? "Open Submission" : "Start Submission"}<AnimatedIcon motion="right"><ArrowRight size={16}/></AnimatedIcon></MagneticButton><Link href="/challenges" className="text-link">Explore challenges</Link></div>
     </Section>
     <Section title="Competition updates">
       {view.event.announcements.length ? <ul className="clean-list">{view.event.announcements.map(item => <li key={item.title + item.date}><strong>{item.title}</strong><p>{item.message}</p></li>)}</ul> : <p className="form-note">No announcements yet.</p>}
       <p><Link href="/rules" className="text-link">Review competition rules <AnimatedIcon motion="right"><ArrowRight size={15}/></AnimatedIcon></Link></p>
     </Section>
+    </div>
   </div>;
 }
 
@@ -304,9 +296,9 @@ function JudgeDashboard({ view, execute, busy }: { view: Workspace; execute: Exe
 const tabs = {
   team: [["overview", "Overview"], ["submission", "Submission"], ["team", "Team"]],
   judge: [["overview", "Evaluations"]],
-  admin: [["overview", "Overview"], ["event", "Event Settings"], ["teams", "Teams"], ["challenges", "Challenges"], ["submissions", "Submissions"], ["judging", "Judging"], ["awards", "Awards"], ["audit", "Audit Log"]]
+  admin: [["timeline", "Timeline"], ["submissions", "Submissions"], ["teams", "Teams"]]
 };
-export function WorkspaceView({ initial, section, chosen }: { initial: Workspace; section: string; chosen: string }) {
+export function WorkspaceView({ initial, section }: { initial: Workspace; section: string }) {
   const [updated, setUpdated] = useState<{ source: Workspace; view: Workspace }>();
   const view = updated?.source === initial ? updated.view : initial;
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
@@ -314,7 +306,7 @@ export function WorkspaceView({ initial, section, chosen }: { initial: Workspace
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const inFlight = useRef(false);
   const currentSection = useSearchParams().get("section") ?? section;
-  const effectiveSection = tabs[view.actor.role].some(([key]) => key === currentSection) ? currentSection : "overview";
+  const effectiveSection = tabs[view.actor.role].some(([key]) => key === currentSection) ? currentSection : tabs[view.actor.role][0][0];
   async function refreshWorkspace() {
     try {
       const fresh = await api<Workspace>("workspace");
@@ -369,7 +361,7 @@ export function WorkspaceView({ initial, section, chosen }: { initial: Workspace
     {needsRefresh && <div className="error" role="alert">Your changes were saved. Reload workspace data to continue.
       <CinematicButton variant="secondary" disabled={busy} onClick={() => void retryRefresh()}>{busy ? "Reloading…" : "Reload workspace data"}</CinematicButton>
     </div>}
-    {view.actor.role === "team" && <TeamDashboard key={effectiveSection + chosen} view={view} section={effectiveSection} chosen={chosen} execute={execute} busy={busy || needsRefresh}/>}
+    {view.actor.role === "team" && <TeamDashboard key={effectiveSection} view={view} section={effectiveSection} execute={execute} busy={busy || needsRefresh}/>}
     {view.actor.role === "judge" && <JudgeDashboard view={view} execute={execute} busy={busy || needsRefresh}/>}
     {view.actor.role === "admin" && <AdminDashboard key={effectiveSection} view={view} section={effectiveSection} execute={execute} busy={busy || needsRefresh}/>}
   </div>;

@@ -20,7 +20,7 @@ export const challengeSchema = z.object({
 });
 export type Challenge = z.infer<typeof challengeSchema>;
 
-export const eventSchema = z.object({
+const eventFields = z.object({
   name: text(80).min(1), timezone: text(80).refine(value => {
     try { new Intl.DateTimeFormat("en", { timeZone: value }); return true; } catch { return false; }
   }),
@@ -31,7 +31,14 @@ export const eventSchema = z.object({
   maxTeam: z.number().int().min(1).max(30), requireRepo: z.boolean(), contact: z.union([z.literal(""), z.email()]),
   rules: text(6000).min(1), awards: z.array(z.object({ key: slug, label: text(80).min(1), amount: z.number().int().min(0).max(100000000) })).min(1).max(20),
   criteria: z.array(z.object({ key: slug, label: text(80).min(1), max: z.number().int().min(1).max(1000) })).min(1).max(20)
-}).superRefine((event, context) => {
+});
+
+export const eventTimelineSchema = eventFields.pick({
+  registrationOpen: true, registrationClose: true, revealAt: true, developmentAt: true, submissionOpen: true,
+  deadline: true, galleryAt: true, judgingAt: true, judgingClose: true, resultsAt: true
+});
+
+export const eventSchema = eventFields.superRefine((event, context) => {
   const order = ["registrationOpen", "revealAt", "developmentAt", "submissionOpen", "deadline", "judgingAt", "judgingClose", "resultsAt"] as const;
   for (let index = 1; index < order.length; index++) {
     if (event[order[index]] < event[order[index - 1]]) context.addIssue({ code: "custom", path: [order[index]], message: "Set this after the preceding milestone" });
@@ -47,7 +54,7 @@ export type Event = z.infer<typeof eventSchema>;
 
 export const accountSchema = z.object({ email: z.email().trim().toLowerCase().max(254), password: z.string().min(12).max(128) });
 export const teamSchema = z.object({
-  name: text(90).min(2), leader: text(90).min(2), members: z.array(text(90).min(1)).max(29), institution: text(140)
+  name: text(90).min(2), leader: text(90).min(2), members: z.array(text(90).min(1)).max(29), institution: text(140), description: text(2000).optional()
 });
 export type Team = z.infer<typeof teamSchema>;
 
@@ -77,6 +84,9 @@ export type PublicEvent = {
 export type Workspace = {
   actor: Actor; event: PublicEvent; challenges: Challenge[];
   team?: Team & { id: string; selected: string | null; exceptionUntil: string | null };
+  spinOptions?: Pick<Challenge, "slug" | "name" | "shortName" | "art" | "palette">[];
+  assignedChallenge?: Pick<Challenge, "slug" | "name" | "custom" | "palette">;
+  canSpin?: boolean;
   entry?: Entry; editable?: boolean; revisions?: { version: number; date: string }[];
   criteria?: Event["criteria"]; assignments?: { entry: Entry; team: string; evaluation: Evaluation | null }[];
   admin?: {

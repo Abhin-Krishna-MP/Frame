@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { challenges as seededChallenges } from "./seed";
 import { all, config, entryFor, exists, listChallenges, one, parseEntry, publicEventSummary, readSnapshot } from "./db";
 import { eventState, type Actor, type Event, type PublicEvent, type PublicProject, type Workspace } from "./model";
 
@@ -96,7 +97,18 @@ export async function workspace(actor: Actor): Promise<Workspace> {
   const view: Workspace = { actor, event: publicState, challenges };
   if (actor.role === "team" && actor.teamId) {
     [view.team, view.entry] = await Promise.all([getTeam(actor.teamId), entryFor(actor.teamId)]);
-    view.editable = view.team ? teamWritable(event, view.team) : false;
+    if (view.team) {
+      view.team.selected = view.entry?.finalData?.challenge ?? view.team.selected ?? view.entry?.data.challenge ?? null;
+      view.editable = teamWritable(event, view.team);
+      view.canSpin = !view.team.selected && (publicState.now < event.deadline || view.editable);
+      view.spinOptions = seededChallenges.map(({ slug, name, shortName, art, palette }) => ({ slug, name, shortName, art, palette }));
+      const selected = view.team.selected;
+      const assigned = selected ? (await one("challenges", { _id: selected }))?.data : undefined;
+      if (assigned) {
+        const { slug, name, custom, palette } = assigned;
+        view.assignedChallenge = { slug, name, custom, palette };
+      }
+    }
     view.revisions = view.entry ? (await all("revisions", { entry: view.entry.id }, { sort: { version: -1 }, projection: { version: 1, date: 1 } }))
       .map(({ version, date }) => ({ version, date: date.toISOString() })) : [];
   }
@@ -144,6 +156,7 @@ export async function workspace(actor: Actor): Promise<Workspace> {
       const average = score && assigned === finished ? score.total / finished : null;
       return { ...entry, team: teamData.get(row.teamId)!.name, average, finished, assigned, rank: null as number | null };
     });
+    const entriesByTeam = new Map(entries.map(entry => [entry.teamId, entry]));
     const ranked = entries.flatMap(entry => entry.average === null ? [] : [entry.average]).sort((a, b) => b - a);
     const ranks = new Map<number, number>();
     ranked.forEach((score, index) => { if (!ranks.has(score)) ranks.set(score, index + 1); });
@@ -155,7 +168,11 @@ export async function workspace(actor: Actor): Promise<Workspace> {
     view.admin = {
       event, entries, assignments, evaluations,
       judges: judges.map(({ _id, email, active }) => ({ id: _id, email, active })),
-      teams: teamAccounts.map(({ teamId, email, active }) => ({ ...teamFrom(teamData.get(teamId!)!), email, active }))
+      teams: teamAccounts.map(({ teamId, email, active }) => {
+        const team = teamFrom(teamData.get(teamId!)!);
+        const entry = entriesByTeam.get(team.id);
+        return { ...team, selected: entry?.finalData?.challenge ?? team.selected ?? entry?.data.challenge ?? null, email, active };
+      })
         .sort((a, b) => Buffer.compare(Buffer.from(a.name), Buffer.from(b.name))),
       awards: Object.fromEntries(winners.map(row => [row._id, row.entry])),
       audit: audit.map(row => ({ message: row.message + " · " + emails.get(row.actor), date: row.date.toISOString() }))

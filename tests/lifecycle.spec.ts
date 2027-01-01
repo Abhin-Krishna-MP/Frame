@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { characterArtwork } from "../lib/character-artwork";
 import { type Event, type PublicEvent, type Workspace } from "../lib/model";
 
 const password = randomBytes(18).toString("hex");
@@ -18,15 +19,30 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await expect(page.getByRole("heading", { name: "Ten Character Pairs. One Mission." })).toBeVisible();
   await page.getByRole("link", { name: "Explore Challenges" }).click();
   await page.getByRole("link", { name: /Chandra × Biju/ }).click();
-  await page.getByRole("link", { name: "Choose This Challenge" }).click();
+  await page.getByRole("link", { name: "Open Team Workspace" }).click();
   await page.getByRole("link", { name: /Register a team/ }).click();
   await page.getByLabel("Team name").fill("Orbital Studio");
-  await page.getByLabel("Team leader").fill("Ada Rao");
+  await page.getByLabel("Team leader", { exact: true }).fill("Ada Rao");
   await page.getByLabel("Contact email").fill("orbital@example.com");
   await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Additional members").fill("Sam Nair");
+  await page.getByLabel("Team description").fill("Three years of building web tools together.");
   await page.getByRole("button", { name: "Register Team" }).click();
+  await expect(page.getByRole("heading", { name: "Character Draw" })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.getByRole("button", { name: "Spin the Wheel" }).click();
+  await expect(page.locator(".wheel-disc")).toHaveAttribute("style", /rotate\(\d{4}deg\)/);
+  const assignment = page.locator(".wheel-result");
+  await expect(assignment).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const drawn: Workspace = await (await page.request.get("/api/workspace")).json();
+  expect(Object.values(characterArtwork)).toContain(drawn.team?.selected);
+  await page.reload();
+  await expect(assignment.getByRole("heading", { name: drawn.assignedChallenge!.name })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Spin the Wheel" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Start Submission" }).click();
   await expect(page.getByRole("heading", { name: "Project submission" })).toBeVisible();
-  await expect(page.getByLabel("Selected challenge")).toHaveValue("chandra-biju");
+  await expect(page.getByLabel("Assigned character pair")).toHaveValue(drawn.assignedChallenge!.name);
 
   await page.getByLabel("Project title").fill("Flight Ledger");
   await page.getByLabel("Character inspiration").fill("Plan a route between two worlds.");
@@ -53,14 +69,17 @@ test("competition lifecycle preserves private data and enforces role and time bo
   const entry = teamView.entry!;
   expect((await post(page.request, "submission", { project: { ...entry.finalData!, repo: "" }, final: true, updatedAt: entry.updatedAt })).status()).toBe(400);
   expect((await post(page.request, "submission", { project: { ...entry.finalData!, repo: "https://gitlab.com/orbital/repo" }, final: true, updatedAt: entry.updatedAt })).status()).toBe(400);
+  const differentPair = Object.values(characterArtwork).find(slug => slug !== drawn.team?.selected)!;
+  expect((await post(page.request, "submission", { project: { ...entry.finalData!, challenge: differentPair }, final: false })).status()).toBe(409);
   const thumbnail = entry.finalData!.thumbnail;
   const stranger = await playwright.request.newContext({ baseURL: origin });
   expect((await stranger.get("/api/workspace")).status()).toBe(401);
+  expect((await post(stranger, "spin", {})).status()).toBe(401);
   expect((await stranger.get("/api/gallery/" + entry.id)).status()).toBe(404);
   expect((await stranger.get("/api/media/" + thumbnail)).status()).toBe(404);
   expect(await (await stranger.get("/api/gallery")).json()).toEqual({ open: false, projects: [] });
   expect((await post(page.request, "admin-announce", { title: "Not permitted", message: "test" })).status()).toBe(403);
-  expect((await page.request.post("/api/choose", { data: { challenge: "stephen-nedumpally-kunjali-marakkar" }, headers: { origin: "https://example.com" } })).status()).toBe(403);
+  expect((await page.request.post("/api/spin", { data: {}, headers: { origin: "https://example.com" } })).status()).toBe(403);
 
   expect((await post(page.request, "submission", { project: entry.finalData, final: true, updatedAt: entry.updatedAt })).status()).toBe(200);
   const revision = { ...entry.finalData!, title: "Flight Ledger II" };
@@ -88,7 +107,7 @@ test("competition lifecycle preserves private data and enforces role and time bo
   expect((await stranger.get("/api/media/" + thumbnail)).status()).toBe(404);
   const otherTeam: Workspace = await (await stranger.get("/api/workspace")).json();
   expect(otherTeam.entry).toBeUndefined();
-  expect((await post(stranger, "submission", { project: revision, final: false })).status()).toBe(400);
+  expect((await post(stranger, "submission", { project: revision, final: false })).status()).toBe(409);
   expect((await post(stranger, "register", { account: { email: "another@example.com", password }, team: { name: "observer team", leader: "Another Team", members: [], institution: "" } })).status()).toBe(409);
 
   execFileSync(process.execPath, ["--import", "tsx", "scripts/admin.ts"], { env: { ...process.env, MONGODB_URI: process.env.MONGODB_TEST_URI, MONGODB_DB: process.env.FRAME_TEST_DB, FRAME_ADMIN_EMAIL: adminEmail, FRAME_ADMIN_PASSWORD: password } });
@@ -99,15 +118,40 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await organiser.getByLabel("Password").fill(password);
   await organiser.getByRole("button", { name: "Sign In" }).click();
   await expect(organiser.getByRole("heading", { name: "Competition Control." })).toBeVisible();
-  await organiser.getByRole("link", { name: "Judging", exact: true }).click();
-  await organiser.getByLabel("Email").fill(judgeEmail);
-  await organiser.getByLabel("Initial password").fill(password);
-  await organiser.getByRole("button", { name: "Create Judge" }).click();
-  await expect(organiser.getByRole("status")).toHaveText("Judge account created.");
-  await organiser.getByLabel("Judge", { exact: true }).selectOption({ label: judgeEmail });
-  await organiser.getByLabel("Project", { exact: true }).selectOption({ label: "Flight Ledger II · Orbital Studio" });
-  await organiser.getByRole("button", { name: "Assign Project" }).click();
-  await expect(organiser.getByRole("status")).toHaveText("Project assigned.");
+  const adminTabs = organiser.getByRole("navigation", { name: "Workspace sections" }).getByRole("link");
+  await expect(adminTabs).toHaveText(["Timeline", "Submissions", "Teams"]);
+  await expect(organiser.getByLabel("Registration opens")).toBeVisible();
+  const newClose = new Date(date(44));
+  newClose.setSeconds(0, 0);
+  const localClose = await organiser.evaluate(timestamp => {
+    const value = new Date(timestamp);
+    return new Date(timestamp - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }, newClose.getTime());
+  await organiser.getByLabel("Registration closes").fill(localClose);
+  await organiser.getByRole("button", { name: "Save Timeline" }).click();
+  await expect(organiser.getByRole("status")).toHaveText("Timeline saved.");
+  const savedTimeline: Workspace = await (await organiser.request.get("/api/workspace")).json();
+  expect(savedTimeline.admin?.event.registrationClose).toBe(newClose.toISOString());
+  await organiser.getByRole("link", { name: "Submissions", exact: true }).click();
+  await organiser.getByText("Flight Ledger II", { exact: true }).click();
+  await expect(organiser.getByText("Private rehearsal instructions")).toBeVisible();
+  await expect(organiser.getByText("Three years of building web tools together.")).toBeVisible();
+  await expect(organiser.getByText("Sam Nair")).toBeVisible();
+  await organiser.getByRole("link", { name: "Manage Orbital Studio" }).click();
+  const teamRecord = organiser.locator(".workspace-record").filter({ has: organiser.getByText("Orbital Studio", { exact: true }) });
+  await expect(teamRecord).toHaveAttribute("open", "");
+  await teamRecord.getByLabel("Additional members").fill("Sam Nair\nPriya Das");
+  await teamRecord.getByRole("button", { name: "Save Team" }).click();
+  await expect(organiser.getByRole("status")).toHaveText("Team updated.");
+  const teamAfterAdminEdit: Workspace = await (await page.request.get("/api/workspace")).json();
+  expect(teamAfterAdminEdit.team?.members).toEqual(["Sam Nair", "Priya Das"]);
+  expect(teamAfterAdminEdit.team?.selected).toBe(drawn.team?.selected);
+
+  expect((await post(organiser.request, "admin-judge-create", { email: judgeEmail, password })).status()).toBe(200);
+  const judgeSetup: Workspace = await (await organiser.request.get("/api/workspace")).json();
+  expect((await post(organiser.request, "admin-assign", {
+    judge: judgeSetup.admin!.judges.find(item => item.email === judgeEmail)!.id, entry: entry.id, assigned: true
+  })).status()).toBe(200);
   const control: Workspace = await (await organiser.request.get("/api/workspace")).json();
   const original = control.admin!.event;
   const challenge = control.challenges.find(item => item.slug === "stephen-nedumpally-kunjali-marakkar")!;
@@ -120,12 +164,16 @@ test("competition lifecycle preserves private data and enforces role and time bo
 
   const extended = { ...original, deadline: date(-4), galleryAt: date(3), judgingAt: date(4), judgingClose: date(6), resultsAt: date(7), galleryEnabled: false };
   expect((await post(organiser.request, "admin-event", { event: extended, confirm: true })).status()).toBe(200);
-  expect((await post(stranger, "choose", { challenge: "pranchiyettan-joy-thakkolkkaran" })).status()).toBe(409);
+  expect((await post(stranger, "spin", {})).status()).toBe(409);
   const observer = otherTeam.team!;
   expect((await post(organiser.request, "admin-team", {
     id: observer.id, team: observer, active: true, exceptionUntil: date(1)
   })).status()).toBe(200);
-  expect((await post(stranger, "choose", { challenge: "pranchiyettan-joy-thakkolkkaran" })).status()).toBe(200);
+  const concurrentSpins = await Promise.all([post(stranger, "spin", {}), post(stranger, "spin", { challenge: differentPair })]);
+  expect(concurrentSpins.map(response => response.status())).toEqual([200, 200]);
+  const draws = await Promise.all(concurrentSpins.map(response => response.json()));
+  expect(draws[0]).toEqual(draws[1]);
+  expect(Object.values(characterArtwork)).toContain(draws[0].slug);
 
   const judging: Event = { ...original, deadline: date(-3), galleryAt: date(-2), judgingAt: date(-1), judgingClose: date(3), resultsAt: date(4), galleryEnabled: false };
   expect((await post(organiser.request, "admin-event", { event: judging, confirm: false })).status()).toBe(400);
@@ -160,13 +208,23 @@ test("competition lifecycle preserves private data and enforces role and time bo
   await expect(organiser.getByRole("heading", { name: "Flight Ledger II" })).toBeVisible();
   expect((await (await stranger.get("/api/event")).json()).awards[0].project).toBeUndefined();
 
-  expect((await post(organiser.request, "admin-event", { event: { ...judging, galleryEnabled: true }, confirm: true })).status()).toBe(200);
+  await organiser.goto("/workspace?section=submissions");
+  await organiser.getByRole("button", { name: "Publish Gallery", exact: true }).click();
+  await expect(organiser.getByRole("status")).toHaveText("Gallery published.");
   const gallery = await (await stranger.get("/api/gallery")).json();
   expect(gallery.projects).toHaveLength(1);
   expect(gallery.projects[0]).toMatchObject({ title: "Flight Ledger II", team: "Orbital Studio" });
   expect(JSON.stringify(gallery)).not.toContain("Private rehearsal instructions");
   expect(JSON.stringify(gallery)).not.toContain("orbital@example.com");
+  expect(JSON.stringify(gallery)).not.toContain("Priya Das");
   expect((await stranger.get("/api/media/" + thumbnail)).status()).toBe(200);
+  await organiser.getByText("Flight Ledger II", { exact: true }).click();
+  await organiser.getByRole("button", { name: "Hide from Gallery" }).click();
+  await expect(organiser.getByRole("status")).toHaveText("Gallery visibility updated.");
+  expect((await stranger.get("/api/gallery/" + entry.id)).status()).toBe(404);
+  await organiser.getByRole("button", { name: "Include in Gallery" }).click();
+  await expect(organiser.getByRole("status")).toHaveText("Gallery visibility updated.");
+  expect((await stranger.get("/api/gallery/" + entry.id)).status()).toBe(200);
   await page.goto("/gallery");
   await expect(page.getByRole("link", { name: "GitHub Repo" })).toHaveAttribute("href", "https://github.com/orbital-studio/flight-ledger");
   await page.getByRole("searchbox", { name: "Search projects" }).fill("no-match");

@@ -35,7 +35,7 @@ export function defaultEvent(): Event {
     name: "FRAME", timezone: "Asia/Kolkata", registrationOpen: hours(-48), registrationClose: hours(36),
     revealAt: hours(-24), developmentAt: hours(-18), submissionOpen: hours(-12), deadline: hours(62),
     galleryAt: hours(62), judgingAt: hours(65), judgingClose: hours(110), resultsAt: hours(120),
-    registration: demo, challengesPublished: demo, submissionsEnabled: demo, galleryEnabled: demo, resultsPublished: false,
+    registration: demo, challengesPublished: demo, submissionsEnabled: demo, galleryEnabled: false, resultsPublished: false,
     minTeam: 1, maxTeam: 5, requireRepo: true, contact: "",
     rules: characterOpeningRule + "\nUse assets you own or have a licence to share.\nSubmit a working website and a screenshot before the server deadline.\nOne final project per team. You can submit a new revision until the deadline.\nKeep confidential access details in the judge-only field.",
     awards: [{ key: "winner", label: "Grand Winner", amount: 0 }, { key: "first", label: "First Runner-Up", amount: 0 }, { key: "second", label: "Second Runner-Up", amount: 0 }],

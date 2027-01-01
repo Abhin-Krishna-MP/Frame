@@ -42,9 +42,9 @@ export function AccountForm({ register, next }: { register: boolean; next: strin
     setBusy(true); setMessage("");
     try {
       if (register) {
-        await api("register", { account, team: { name: field("name"), leader: field("leader"), members: lines(field("members")), institution: field("institution") } });
+        await api("register", { account, team: { name: field("name"), leader: field("leader"), members: lines(field("members")), institution: field("institution"), description: field("description") } });
       } else await api("login", account);
-      window.location.replace(next);
+      window.location.replace(register ? "/workspace" : next);
     } catch (error) { setMessage((error as Error).message); }
     finally { setBusy(false); }
   }
@@ -59,14 +59,16 @@ export function AccountForm({ register, next }: { register: boolean; next: strin
       {register && !event.registration ? <p>Registration is currently closed.</p> : <form onSubmit={submit} className="form-stack">
         {register && <><label>Team name<input required name="name" maxLength={90}/></label>
           <label>Team leader<input required name="leader" autoComplete="name" maxLength={90}/></label></>}
-        <label>{register ? "Contact email" : "Email"}<input required name="email" type="email" autoComplete="email" maxLength={254}/></label>
+        <label>{register ? "Contact email" : "Email"}<input required name="email" type="email" autoComplete="email" maxLength={254} aria-describedby={register ? "leader-email-help" : undefined}/></label>
+        {register && <small className="form-note" id="leader-email-help">Use the team leader’s email for the team account.</small>}
         <label className={passwordValid ? "cin-field cin-field--valid" : undefined}>
           <span className="cin-field-label">Password {passwordValid && <AnimatedCheck size={14}/>}</span>
           <input required name="password" type="password" autoComplete={register ? "new-password" : "current-password"} minLength={12} maxLength={128} value={passwordValue} onChange={e => setPasswordValue(e.target.value)}/>
           {register && <small>{passwordValid ? "Strong length confirmed (12+ characters)." : "Use at least 12 characters."}</small>}
         </label>
         {register && <><label>Additional members <small>One per line. Team size {event.minTeam}–{event.maxTeam}, including the leader.</small><textarea name="members" rows={3}/></label>
-        <label>Institution <small>Optional</small><input name="institution" maxLength={140}/></label></>}
+          <label>Institution <small>Optional</small><input name="institution" maxLength={140}/></label>
+          <label>Team description <small>Optional</small><textarea name="description" rows={3} maxLength={2000}/></label></>}
         {message && <p className="error" role="alert"><CircleAlert size={16}/> {message}</p>}
         <MagneticButton variant="gold" loading={busy} loadingLabel={register ? "Creating team…" : "Signing in…"}>
           {register ? "Register Team" : "Sign In"}<AnimatedIcon motion="right"><ArrowRight size={16}/></AnimatedIcon>
@@ -160,7 +162,7 @@ export function Gallery({ initial }: { initial: { open: boolean; projects: Publi
     <ReactiveSpotlight as="div" intensity="prestigious" border={["cursor", "selected"]} className="premiere-lock">
       <LockKeyhole size={50}/>
       <h1>The Premiere Awaits.</h1>
-      <p>The exhibition unlocks after the submission window closes.</p>
+      <p>The gallery opens when the organisers publish the submitted projects.</p>
       <Clock date={event.galleryAt}/>
       <p><time dateTime={event.galleryAt}>{formatDate(event.galleryAt, event.timezone)}</time></p>
     </ReactiveSpotlight>
@@ -239,7 +241,7 @@ export function CompetitionGuide({ section, title }: { section: "rules" | "faq";
     ) : (
       <div className="faq-list">
         <details className="panel"><summary>How big can my team be?</summary><p>Teams include {minTeam}–{maxTeam} people, including the leader.</p></details>
-        <details className="panel"><summary>Can I choose what my website does?</summary><p>Yes. Choose one of the ten character pairs and use its personality as inspiration. Your team decides what the website does.</p></details>
+        <details className="panel"><summary>Can I choose what my website does?</summary><p>Yes. Use the personality of the character pair drawn by your team leader. Your team decides what the website does.</p></details>
         <details className="panel"><summary>What do I need for a final submission?</summary><p>A project title, description, live website URL, public GitHub repository URL, and website thumbnail. You can save a draft first.</p></details>
         <details className="panel"><summary>When can I see the other projects?</summary><p>Visit <Link href="/gallery">The Premiere</Link> for the configured release time.</p></details>
         <details className="panel"><summary>Can I make changes after submitting?</summary><p>You may submit a new revision before the deadline. A draft does not replace your final submission until you submit it.</p></details>

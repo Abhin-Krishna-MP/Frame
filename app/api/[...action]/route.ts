@@ -154,7 +154,7 @@ export async function POST(request: Request, context: Context) {
     const actor = requireRole(await getActor());
     await rate("account:" + actor.id, 100, 60_000);
     if (action === "media") return json(await upload(request, actor), 201);
-    if (action === "team" || action === "choose" || action === "submission") return json(await teamAction(action, requireRole(actor, "team"), input));
+    if (action === "team" || action === "spin" || action === "submission") return json(await teamAction(action, requireRole(actor, "team"), input));
     if (action === "evaluation") return json(await evaluate(requireRole(actor, "judge"), input));
     if (action.startsWith("admin-")) return json(await adminAction(action, requireRole(actor, "admin"), input));
     throw new Problem(404, "Not found.");

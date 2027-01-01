@@ -1,10 +1,11 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
+import { characterArtwork } from "./character-artwork";
 import { passwordHash, startSession, verifyPassword } from "./auth";
 import { getTeam, judgingOpen, teamWritable } from "./competition";
 import { all, config, count, db, entryById, entryFor, exists, insert, one, remove, transaction, update, type Row } from "./db";
 import { duplicateKey, eventToMongo, nameKey } from "./mongo-models";
-import { accountSchema, challengeSchema, eventSchema, eventState, projectSchema, teamSchema, type Actor, type Role, type Team } from "./model";
+import { accountSchema, challengeSchema, eventSchema, eventState, eventTimelineSchema, projectSchema, teamSchema, type Actor, type Role, type Team } from "./model";
 
 export class Problem extends Error {
   constructor(public status: number, message: string) {
@@ -90,10 +91,22 @@ export async function register(body: unknown, client: string) {
 export function teamAction(action: string, actor: Actor, input: unknown) {
   return transaction(async () => {
     await assertActive(actor);
-    const team = (await getTeam(actor.teamId!))!;
+    const team = actor.teamId ? await getTeam(actor.teamId) : undefined;
+    demand(team, "Your account is missing a team.", 404);
     const event = await config();
     const now = stamp();
-    demand(teamWritable(event, team, now), "The submission window is closed for your team.", 409);
+    const writable = teamWritable(event, team, now);
+    const entry = await entryFor(team.id);
+    const assigned = entry?.finalData?.challenge ?? team.selected ?? entry?.data.challenge;
+    if (action === "spin") {
+      if (assigned) return { slug: assigned };
+      demand(now < event.deadline || writable, "The character draw has closed.", 409);
+      const options = Object.values(characterArtwork);
+      const slug = options[randomInt(options.length)];
+      await update("teams", { _id: team.id }, { selected: slug });
+      return { slug };
+    }
+    demand(writable, "The submission window is closed for your team.", 409);
     if (action === "team") {
       const data = teamSchema.parse(input);
       checkTeamSize(data, event);
@@ -101,17 +114,12 @@ export function teamAction(action: string, actor: Actor, input: unknown) {
       await update("teams", { _id: team.id }, { name: data.name, nameKey: nameKey(data.name), data });
       return {};
     }
-    if (action === "choose") {
-      const { challenge } = z.object({ challenge: slug }).parse(input);
-      demand((await challengeFor(challenge))?.hidden === false, "This challenge is unavailable.", 404);
-      await update("teams", { _id: team.id }, { selected: challenge });
-      return {};
-    }
     const body = z.object({ project: projectSchema, final: z.boolean(), updatedAt: z.iso.datetime({offset:true}).nullable().optional() }).parse(input);
     const project = body.project;
-    const entry = await entryFor(team.id);
-    const challenge = await challengeFor(project.challenge);
-    demand(challenge && (!challenge.hidden || entry?.finalData?.challenge === challenge.slug), "Choose an available challenge.");
+    demand(assigned, "Spin the wheel to receive your team’s character pair.", 409);
+    demand(project.challenge === assigned, "Your team’s assigned character pair is fixed.", 409);
+    const challenge = await challengeFor(assigned);
+    demand(challenge, "The assigned challenge is unavailable.", 404);
     const images = [...new Set([project.thumbnail, ...project.screenshots].filter(Boolean))];
     if (images.length) demand(await count("media", { _id: { $in: images }, owner: actor.id }) === images.length, "Upload your own screenshots.");
     const sameData = encode(project);
@@ -134,7 +142,6 @@ export function teamAction(action: string, actor: Actor, input: unknown) {
     const fields = finalChanged ? { ...draft, finalData: project, submittedAt: new Date(now) } : draft;
     if (entry) await update("entries", { _id: id }, fields);
     else await insert("entries", { _id: id, teamId: team.id, ...fields });
-    await update("teams", { _id: team.id }, { selected: challenge.slug });
     if (finalChanged) {
       const version = await count("revisions", { entry: id }) + 1;
       await insert("revisions", { entry: id, version, data: project, date: new Date(now) });
@@ -202,8 +209,12 @@ export async function adminAction(action: string, actor: Actor, input: unknown) 
     await assertActive(actor);
     const event = await config();
     const now = stamp();
-    if (action === "admin-event") {
-      const body = z.object({ event: eventSchema, confirm: z.boolean() }).parse(input);
+    if (action === "admin-event" || action === "admin-timeline" || action === "admin-gallery") {
+      const body = action === "admin-event"
+        ? z.object({ event: eventSchema, confirm: z.boolean() }).parse(input)
+        : action === "admin-timeline"
+          ? { event: eventSchema.parse({ ...event, ...eventTimelineSchema.parse(input), registration: true, challengesPublished: true, submissionsEnabled: true }), confirm: true }
+          : { event: { ...event, galleryEnabled: z.object({ enabled: z.boolean() }).parse(input).enabled }, confirm: true };
       const next = body.event;
       const oldState = eventState(event, now);
       const nextState = eventState(next, now);
@@ -231,13 +242,13 @@ export async function adminAction(action: string, actor: Actor, input: unknown) 
       return {};
     }
     if (action === "admin-team") {
-      const body = z.object({ id: uuid, team: teamSchema, active: z.boolean(), exceptionUntil: z.union([z.literal(""), z.iso.datetime({ offset: true })]) }).parse(input);
+      const body = z.object({ id: uuid, team: teamSchema, active: z.boolean(), exceptionUntil: z.union([z.literal(""), z.iso.datetime({ offset: true })]).optional() }).parse(input);
       demand(await getTeam(body.id), "Team not found.", 404);
       checkTeamSize(body.team, event);
       demand(await teamNameAvailable(body.team.name, body.id), "This team name is already registered.", 409);
       const exception = body.exceptionUntil ? new Date(body.exceptionUntil).toISOString() : null;
       if (exception) demand(exception <= event.judgingAt && (exception <= event.galleryAt || !event.galleryEnabled) && exception > event.deadline, "An exception must end after the deadline and before gallery release or judging.");
-      await update("teams", { _id: body.id }, { name: body.team.name, nameKey: nameKey(body.team.name), data: body.team, exceptionUntil: exception ? new Date(exception) : null });
+      await update("teams", { _id: body.id }, { name: body.team.name, nameKey: nameKey(body.team.name), data: body.team, ...(body.exceptionUntil !== undefined ? { exceptionUntil: exception ? new Date(exception) : null } : {}) });
       const account = await one("accounts", { teamId: body.id }, { projection: { _id: 1 } });
       if (account) {
         await update("accounts", { _id: account._id }, { active: Number(body.active) });
